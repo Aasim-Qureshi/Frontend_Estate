@@ -29,7 +29,8 @@ from .ElRajhiFiller import (
     open_workflow_page,
 )
 from .formFiller import fill_form, scrape_region_city_table
-from .realEstateSteps import extract_record_values, form_steps
+from .realEstateSteps import extract_record_values, extract_valuers, form_steps
+from .realEstateValuers import fill_real_estate_valuers
 
 
 async def fetch_record_by_id(record_id):
@@ -82,10 +83,10 @@ async def create_and_submit_report(
 
         for step_num, step_config in enumerate(form_steps, 1):
             is_last = step_num == len(form_steps)
-            valuers = record.get("valuers")
-            is_valuers_step = bool(valuers) and step_config.get(
-                "is_valuers_step", False
-            )
+            # Participants are filled by the real-estate filler, never by the
+            # legacy fill_valuers path inside fill_form.
+            if step_config.get("is_valuers_step", False):
+                await fill_real_estate_valuers(page, extract_valuers(record))
 
             record_values = extract_record_values(
                 record, approach_selections=approach_selections
@@ -99,7 +100,7 @@ async def create_and_submit_report(
                 step_config["field_map"],
                 step_config["field_types"],
                 is_last,
-                is_valuers=is_valuers_step,
+                is_valuers=False,
             )
 
             if isinstance(result, dict) and result.get("status") == "FAILED":

@@ -52,6 +52,8 @@ from .data_filler import (
     wait_form_ready,
 )
 from .steps import fetch_record, real_amount, real_coords, real_step1, real_step2
+from ..realEstateSteps import extract_valuers
+from ..realEstateValuers import fill_real_estate_valuers
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DUMMY_PDF = os.path.join(HERE, "test.pdf")
@@ -431,7 +433,17 @@ async def run_taqeem_new_flow(browser, record_id=None, pdf_path=None, approaches
         # --- Step 1 ---
         if not await wait_form_ready(page, ready_label="نوع التقرير"):
             return await _fail(page, "step1_load", "Step 1 form never loaded", record_id)
-        ok = await fill_form(page, step1, STEP1_PARTICIPANTS)
+        valuers = extract_valuers(record) if record else []
+        if valuers:
+            # Real participants from the record: one form row each.
+            ok = await fill_form(page, step1)
+            ok_v = await fill_real_estate_valuers(page, valuers)
+            log(f"[taqeemNew] Participants filled ok={ok_v} ({len(valuers)})",
+                "OK" if ok_v else "WARN")
+            ok = ok and ok_v
+        else:
+            log("[taqeemNew] No authors on the record, using the default participant", "WARN")
+            ok = await fill_form(page, step1, STEP1_PARTICIPANTS)
         log(f"[taqeemNew] Step 1 filled ok={ok}", "OK" if ok else "WARN")
         await asyncio.sleep(0.5)
         if not await _click_text(page, "حفظ ومتابعة", timeout=15):
