@@ -14,6 +14,7 @@ import CheckBrowser from "./screens/auth/CheckBrowser";
 import CompanyMembers from "./screens/company/CompanyMembers";
 import CompanyStatics from "./screens/company/CompanyStatics";
 import RealEstateUpload from "./screens/realEstate/RealEstateUpload";
+import MachinesEquipmentsUpload from "./screens/machines/MachinesEquipmentsUpload";
 import GetCompanies from "./screens/auth/GetCompanies";
 import Packages from "./screens/company/Packages";
 import TaqeemAuth from "./screens/auth/TaqeemAuth";
@@ -212,6 +213,9 @@ const AppContent = () => {
 
       case "real-estate-upload":
         return <RealEstateUpload onViewChange={handleViewChange} />;
+
+      case "machines-equipments-upload":
+        return <MachinesEquipmentsUpload onViewChange={handleViewChange} />;
 
       case "valuation-system":
         return <ValuationSystem />;

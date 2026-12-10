@@ -59,6 +59,11 @@ const valueSystemGroups = {
         label: "Real Estate Upload",
         description: "Upload Real Estate Reports",
       },
+      {
+        id: "machines-equipments-upload",
+        label: "Machines & Equipments",
+        description: "Upload Machines & Equipments Reports",
+      },
     ],
   },
   taqeemInfo: {
@@ -200,6 +205,7 @@ const viewTitles = {
   "system-updates": "System Updates",
   statics: "Statics",
   "coming-soon": "Coming Soon",
+  "machines-equipments-upload": "Machines & Equipments",
 };
 
 const allValueSystemViews = [

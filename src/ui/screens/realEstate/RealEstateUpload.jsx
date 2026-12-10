@@ -189,7 +189,7 @@ const STATUS_CONFIG = {
   },
 };
 
-const PROGRESS_STATUS_CONFIG = {
+export const PROGRESS_STATUS_CONFIG = {
   NOT_SUBMITTED: {
     label: "Not Submitted",
     dot: "bg-slate-300",
@@ -386,7 +386,7 @@ const getProgressIndex = (report, queuedActions = []) => {
 // (see ActionSelector's setAnimating calls).
 const STEP_KEYS = [null, "submitted", "sent", "approved"];
 
-const StepProgress = ({ submitted, sent, approved, animating = [], failed = null }) => {
+export const StepProgress = ({ submitted, sent, approved, animating = [], failed = null }) => {
   const steps = [
     { label: "New" },
     { label: "Submitted" },
@@ -466,13 +466,13 @@ const StepProgress = ({ submitted, sent, approved, animating = [], failed = null
     );
   };
 
-const ACTIONS = [
+export const ACTIONS = [
   { id: "submit", label: "Submit to Taqeem", requires: null },
   { id: "send", label: "Send to Approver", requires: "submit" },
   { id: "approve", label: "Approve", requires: "send" },
 ];
 
-const ActionDropdown = ({ actions, done, queued, onToggle, isUnlocked }) => {
+export const ActionDropdown = ({ actions, done, queued, onToggle, isUnlocked }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -1287,7 +1287,7 @@ const IncompleteDataBadge = ({
   );
 };
 // ─── Micro components ──────────────────────────────────────────────────────
-const Field = ({ label, value, mono = false, span = 1 }) => (
+export const Field = ({ label, value, mono = false, span = 1 }) => (
   <div className={span === 2 ? "col-span-2" : ""}>
     <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5">
       {label}
@@ -1322,7 +1322,7 @@ const SectionHeader = ({ icon: Icon, title, accent = "indigo" }) => {
   );
 };
 
-const Tag = ({ children, color = "slate" }) => {
+export const Tag = ({ children, color = "slate" }) => {
   const palettes = {
     slate: "bg-slate-100 text-slate-600 border-slate-200",
     indigo: "bg-indigo-50 text-indigo-700 border-indigo-100",
@@ -1606,7 +1606,7 @@ const ExpandedDetail = ({ report, onSaved, regions = [], cities = [] }) => {
   );
 };
 // ─── Bulk Action Bar ──────────────────────────────────────────────────────
-const BulkBar = ({ selected, total, onSelectAll, onClearAll, onAction }) => {
+export const BulkBar = ({ selected, total, onSelectAll, onClearAll, onAction }) => {
   const [pendingAction, setPendingAction] = useState("");
   const count = selected.size;
 
@@ -1662,7 +1662,7 @@ const BulkBar = ({ selected, total, onSelectAll, onClearAll, onAction }) => {
 };
 
 // ─── Table Header Row ─────────────────────────────────────────────────────
-const TableHeader = ({ allSelected, onToggleAll }) => (
+export const TableHeader = ({ allSelected, onToggleAll }) => (
   <div className="flex items-center gap-3 px-4 py-2 rounded-xl bg-slate-100 border border-slate-200">
     <div className="shrink-0 w-5 flex items-center justify-center">
       <input
@@ -1704,7 +1704,7 @@ const TableHeader = ({ allSelected, onToggleAll }) => (
 
 // Renders a UUID as three short monospace lines so it doesn't eat horizontal space.
 // abb91b2b-cb26-4b4c-b91c-500e55b43082  ->  abb91b2b-cb26 / 4b4c-b91c / 500e55b43082
-const TaqeemIdCell = ({ id }) => {
+export const TaqeemIdCell = ({ id }) => {
   if (!id) return <span className="text-slate-300">—</span>;
 
   const str = String(id);
