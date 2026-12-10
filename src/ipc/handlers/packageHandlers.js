@@ -143,6 +143,10 @@ const buildAuthHeadersForBaseUrl = async (baseUrl, method) => {
   return headers;
 };
 
+// Spark Vision base URL (cookie-session backend): env override, else local dev.
+const getSparkVisionBaseUrl = () =>
+  (process.env.SPARK_VISION_BACKEND_URL || process.env.BACKEND_URL || "http://localhost:5000").replace(/\/$/, "");
+
 const packageHandlers = {
   async handleApiRequest(event, requestData) {
     if (!requestData || typeof requestData !== "object") {
@@ -286,3 +290,5 @@ const packageHandlers = {
 };
 
 module.exports = packageHandlers;
+module.exports.buildAuthHeadersForBaseUrl = buildAuthHeadersForBaseUrl;
+module.exports.getSparkVisionBaseUrl = getSparkVisionBaseUrl;

@@ -9,7 +9,6 @@ import {
     CircleDot,
     Compass,
     Download,
-    FileText,
     HardDrive,
     Layers,
     Loader2,
@@ -18,7 +17,6 @@ import {
     RefreshCcw,
     Settings,
     ShieldCheck,
-    Trash2,
     UserRound,
     UploadCloud
 } from 'lucide-react';
@@ -54,33 +52,12 @@ const heroThemes = {
         blob: 'bg-cyan-200/60',
         text: 'text-cyan-700'
     },
-    uploadSingleReport: {
-        surface: 'from-white via-emerald-50 to-teal-50',
-        accent: 'from-emerald-500 to-teal-600',
-        border: 'border-emerald-200/70',
-        blob: 'bg-emerald-200/60',
-        text: 'text-emerald-700'
-    },
     taqeemInfo: {
         surface: 'from-white via-sky-50 to-indigo-50',
         accent: 'from-sky-500 to-indigo-600',
         border: 'border-sky-200/70',
         blob: 'bg-sky-200/60',
         text: 'text-sky-700'
-    },
-    deleteReport: {
-        surface: 'from-white via-rose-50 to-orange-50',
-        accent: 'from-rose-500 to-orange-500',
-        border: 'border-rose-200/70',
-        blob: 'bg-rose-200/60',
-        text: 'text-rose-700'
-    },
-    myReports: {
-        surface: 'from-white via-rose-50 to-orange-50',
-        accent: 'from-rose-500 to-orange-500',
-        border: 'border-rose-200/70',
-        blob: 'bg-rose-200/60',
-        text: 'text-rose-700'
     },
     evaluationSources: {
         surface: 'from-white via-amber-50 to-orange-50',
@@ -121,19 +98,16 @@ const heroThemes = {
 
 const heroIcons = {
     uploadReports: UploadCloud,
-    uploadSingleReport: FileText,
     taqeemInfo: Compass,
-    deleteReport: Trash2,
     evaluationSources: Layers,
     settings: Settings,
     companyConsole: Building2,
     adminConsole: ShieldCheck
 };
 
-const uploadReportActionViewIds = new Set([
-    ...(valueSystemGroups.uploadReports?.tabs || []).map((tab) => tab.id),
-    ...(valueSystemGroups.uploadSingleReport?.tabs || []).map((tab) => tab.id)
-]);
+const uploadReportActionViewIds = new Set(
+    (valueSystemGroups.uploadReports?.tabs || []).map((tab) => tab.id)
+);
 
 const getInitials = (label = '') => {
     const words = String(label).split(' ').filter(Boolean);
@@ -1055,7 +1029,7 @@ const Layout = ({ children, currentView, onViewChange }) => {
                 chooseDomain(item.key);
                 if (item.key === 'equipments') {
                     const uploadTabs = filterTabsByAccess(valueSystemGroups.uploadReports?.tabs || [], user);
-                    const firstUploadTab = uploadTabs?.[0]?.id || 'submit-reports-quickly';
+                    const firstUploadTab = uploadTabs?.[0]?.id || 'real-estate-upload';
                     setActiveGroup('uploadReports');
                     setActiveTab(firstUploadTab);
                     onViewChange(firstUploadTab || 'apps');

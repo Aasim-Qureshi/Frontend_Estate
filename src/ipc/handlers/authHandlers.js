@@ -6,115 +6,6 @@ const SECONDARY_PARTITION = "persist:taqeem-secondary";
 let lastExternalLoginTs = 0;
 let externalLoginInFlight = false;
 
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function confirmSingleReport(win, reportId) {
-  const targetUrl = `https://qima.taqeem.gov.sa/report/${reportId}`;
-  try {
-    await win.loadURL(targetUrl);
-  } catch (err) {
-    return {
-      status: "FAILED",
-      error: `Failed to load report ${reportId}: ${err?.message || err}`,
-    };
-  }
-
-  const result = await win.webContents.executeJavaScript(
-    `
-        new Promise((resolve) => {
-            const deadline = Date.now() + 60000; // 60s to allow manual login if needed
-            const attempt = () => {
-                const checkbox = document.querySelector('input#agree, input[name="policy"]');
-                const confirmBtn = document.querySelector('input#confirm[type="submit"]');
-                if (checkbox && confirmBtn) {
-                    try {
-                        checkbox.checked = true;
-                        checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-                        confirmBtn.disabled = false;
-                        confirmBtn.removeAttribute('disabled');
-                        confirmBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-                        resolve({ ok: true });
-                        return;
-                    } catch (err) {
-                        resolve({ ok: false, error: err?.message || 'Failed clicking confirm' });
-                        return;
-                    }
-                }
-                if (Date.now() > deadline) {
-                    resolve({ ok: false, error: 'Timeout waiting for checkbox/button (login required?)' });
-                    return;
-                }
-                setTimeout(attempt, 750);
-            };
-            attempt();
-        });
-    `,
-    true,
-  );
-
-  await delay(1200); // brief pause after submit
-  return result?.ok
-    ? { status: "SUCCESS" }
-    : { status: "FAILED", error: result?.error || "Unknown error" };
-}
-
-async function confirmReportsBatch(win, reportIds = []) {
-  if (!win || win.isDestroyed()) {
-    return {
-      total: reportIds.length,
-      succeeded: 0,
-      failed: reportIds.length,
-      results: reportIds.map((id) => ({
-        reportId: id,
-        status: "FAILED",
-        error: "Secondary window not available",
-      })),
-    };
-  }
-
-  const results = [];
-  for (const reportId of reportIds) {
-    try {
-      const res = await confirmSingleReport(win, reportId);
-      results.push({ reportId, status: res.status, error: res.error });
-    } catch (error) {
-      results.push({
-        reportId,
-        status: "FAILED",
-        error: error.message || String(error),
-      });
-    }
-  }
-  const summary = {
-    total: reportIds.length,
-    succeeded: results.filter((r) => r.status === "SUCCESS").length,
-    failed: results.filter((r) => r.status !== "SUCCESS").length,
-    results,
-  };
-  return summary;
-}
-
-async function waitForSecondaryLogin(
-  win,
-  timeoutMs = 180000,
-  intervalMs = 1500,
-) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    if (!win || win.isDestroyed()) {
-      throw new Error("Secondary login window closed.");
-    }
-    const currentUrl = String(win.webContents.getURL() || "").toLowerCase();
-    if (currentUrl.startsWith("https://qima.taqeem.gov.sa/")) {
-      return true;
-    }
-    await delay(intervalMs);
-  }
-  throw new Error("Timed out waiting for Taqeem login.");
-}
-
 const authHandlers = {
   async handleLogin(event, credentials) {
     try {
@@ -227,21 +118,6 @@ const authHandlers = {
         status: "ERROR",
         error: error.message,
       };
-    }
-  },
-
-  async handleGetCompaniesRealEstate(event) {
-    try {
-      const result = await pythonAPI.auth.getCompaniesRealEstate();
-      if (!result)
-        return {
-          status: "ERROR",
-          error: "Failed to get real estate companies",
-        };
-      return { status: result.status, data: result.data };
-    } catch (error) {
-      console.error("[MAIN] Get real estate companies error:", error);
-      return { status: "ERROR", error: error.message };
     }
   },
 
@@ -443,35 +319,11 @@ const authHandlers = {
         "?client_id=cli-qima-valuers" +
         "&redirect_uri=https%3A%2F%2Fqima.taqeem.gov.sa%2Fkeycloak%2Flogin%2Fcallback" +
         "&scope=openid&response_type=code";
-    const batchId = opts.batchId;
     const preferChrome = opts.preferChrome !== false;
     const automationOnly = opts.automationOnly || opts.openInAutomation;
     const openIfClosed = opts.onlyIfClosed !== false;
     const navigateIfOpen = !!opts.navigateIfOpen;
     const forceNewAutomation = !!opts.forceNewAutomation;
-    const waitForLogin = opts.waitForLogin === true;
-    const loginTimeoutMs = Number(opts.loginTimeoutMs) || 180000;
-
-    let reportIds = [];
-    if (batchId) {
-      try {
-        const batchResult = await pythonAPI.auth.getReportsByBatch(batchId);
-        if (
-          batchResult?.status === "SUCCESS" &&
-          Array.isArray(batchResult.reports)
-        ) {
-          reportIds = batchResult.reports.filter(Boolean);
-        } else {
-          return {
-            status: "ERROR",
-            error:
-              batchResult?.error || `No reports found for batch ${batchId}`,
-          };
-        }
-      } catch (err) {
-        return { status: "ERROR", error: err.message || String(err) };
-      }
-    }
 
     try {
       if (automationOnly) {
@@ -560,21 +412,10 @@ const authHandlers = {
         await secondaryLoginWindow.loadURL(loginUrl);
       }
 
-      let batchSummary = null;
-      if (reportIds.length > 0) {
-        if (waitForLogin) {
-          await waitForSecondaryLogin(secondaryLoginWindow, loginTimeoutMs);
-        }
-        batchSummary = await confirmReportsBatch(
-          secondaryLoginWindow,
-          reportIds,
-        );
-      }
 
       return {
         status: "SUCCESS",
         message: "Opened Taqeem login in a separate browser window",
-        batch: batchSummary,
       };
     } catch (error) {
       console.error("[MAIN] Failed to open Taqeem login window:", error);

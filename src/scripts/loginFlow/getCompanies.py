@@ -3,8 +3,8 @@ import json
 import re
 import sys
 
-from scripts.submission.taqeemNew.flow import (
-    APP_HOST, REPORTS_URL, _click_text, _host, _wait_for_app_page,
+from scripts.taqeem.site import (
+    APP_HOST, REPORTS_URL, click_text, host_of, wait_for_app_page,
 )
 
 FACILITY_TESTID = "createReportFacility"
@@ -48,12 +48,12 @@ async def get_companies(browser):
         page = await browser.get(REPORTS_URL, new_tab=True)
         await asyncio.sleep(3)
 
-        url = await _wait_for_app_page(page)
-        if _host(url) != APP_HOST:
+        url = await wait_for_app_page(page)
+        if host_of(url) != APP_HOST:
             return _fail(f"Not signed in on the evaluators site (landed on {url}).")
 
         for n in (1, 2):
-            if not await _click_text(page, "إنشاء تقرير", timeout=30):
+            if not await click_text(page, "إنشاء تقرير", timeout=30):
                 return _fail(f"Create-report button {n} not found")
             await asyncio.sleep(2)
 

@@ -51,12 +51,6 @@ class AuthCommands {
     });
   }
 
-  async getCompaniesRealEstate() {
-    return this._sendCommand({
-      action: "get-companies-real-estate",
-    });
-  }
-
   async getProfile() {
     return this._sendCommand({
       action: "get-profile",
@@ -67,13 +61,6 @@ class AuthCommands {
     return this._sendCommand({
       action: "navigate-to-company",
       company,
-    });
-  }
-
-  async getReportsByBatch(batchId) {
-    return this._sendCommand({
-      action: "get-reports-by-batch",
-      batchId,
     });
   }
 

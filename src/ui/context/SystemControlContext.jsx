@@ -26,7 +26,7 @@ const DEFAULT_STATE = {
     ramTabsPerGb: 5
 };
 
-const DEMO_MODULES = ['apps', 'taqeem-login', 'profile', 'asset-create', 'packages', 'get-companies'];
+const DEMO_MODULES = ['apps', 'taqeem-login', 'profile', 'packages', 'get-companies'];
 const isGroupId = (viewId) => Boolean(valueSystemGroups?.[viewId]);
 const groupHasAllowedTab = (groupId, list) =>
     valueSystemGroups?.[groupId]?.tabs?.some((tab) => list.includes(tab.id));
@@ -263,9 +263,9 @@ export const SystemControlProvider = ({ children }) => {
     }, [systemState, token, autoActivating, updateSystemState, fetchSystemState, isAdmin]);
 
     const hasPermission = (viewId) => {
-        const alwaysAllowed = ['apps', 'login', 'registration', 'taqeem-login', 'profile', 'coming-soon', 'deleteReport', 'delete-report'];
+        const alwaysAllowed = ['apps', 'login', 'registration', 'taqeem-login', 'profile', 'coming-soon'];
         if (alwaysAllowed.includes(viewId)) return true;
-        if (viewId === 'uploadSingleReport' || ADMIN_ONLY_VIEW_IDS.has(viewId)) {
+        if (ADMIN_ONLY_VIEW_IDS.has(viewId)) {
             return isAdmin;
         }
         if (!user) return true;

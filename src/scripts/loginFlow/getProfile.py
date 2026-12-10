@@ -1,5 +1,4 @@
 import asyncio
-import re
 
 from scripts.core.browser import navigate
 
@@ -45,7 +44,7 @@ async def get_profile():
         await asyncio.sleep(2)
 
         data = await page.evaluate(
-            """
+            r"""
             () => {
                 const clean = (value) => {
                     if (value === null || value === undefined) return '';

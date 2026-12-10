@@ -82,7 +82,7 @@ const Apps = ({ onViewChange }) => {
 
     const openUploadingReports = (card) => {
         const uploadTabs = valueSystemGroups.uploadReports?.tabs || [];
-        const firstUploadTab = uploadTabs[0]?.id || 'submit-reports-quickly';
+        const firstUploadTab = uploadTabs[0]?.id || 'real-estate-upload';
 
         // Prime navigation immediately so users land on the main page without waiting for company loading
         chooseCard(card.id);

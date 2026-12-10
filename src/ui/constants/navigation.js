@@ -54,74 +54,10 @@ const valueSystemGroups = {
     id: "uploadReports",
     title: "Upload Reports",
     tabs: [
-      // {
-      //   id: "submit-reports-quickly",
-      //   label: "Submit Reports Quickly",
-      //   description:
-      //     "Quickly submit reports with minimal data entry using Excel sheets.",
-      // },
       {
         id: "real-estate-upload",
         label: "Real Estate Upload",
         description: "Upload Real Estate Reports",
-      },
-      // {
-      //   id: "upload-assets",
-      //   label: "Upload Assets",
-      //   description: "Upload asset files and attach them to existing reports.",
-      // },
-      // {
-      //   id: "multi-excel-upload",
-      //   label: "Multi-Excel Upload",
-      //   description: "Upload multiple Excel files and create reports in bulk.",
-      // },
-      // {
-      //   id: "duplicate-report",
-      //   label: "Upload Manual Report",
-      //   description:
-      //     "Fill report info, upload Excel assets, and send to Taqeem.",
-      // },
-      // {
-      //   id: "upload-report-elrajhi",
-      //   label: "Upload Report (El Rajhi)",
-      //   description:
-      //     "Upload El Rajhi reports, validate data, and process batches.",
-      // },
-    ],
-  },
-  uploadSingleReport: {
-    id: "uploadSingleReport",
-    title: "Upload Single Report",
-    tabs: [
-      {
-        id: "macro-edit",
-        label: "Edit Macro",
-        description: "Edit macro values and update report fields.",
-      },
-      {
-        id: "grab-macro-ids",
-        label: "Grab Macro IDs",
-        description: "Fetch macro IDs from reports for processing.",
-      },
-      {
-        id: "common-fields",
-        label: "Add Common Fields",
-        description: "Add shared fields to a report in one step.",
-      },
-      {
-        id: "upload-excel",
-        label: "Upload Excel",
-        description: "Upload a single Excel report file.",
-      },
-      {
-        id: "asset-create",
-        label: "Create Asset",
-        description: "Create report assets from uploaded data.",
-      },
-      {
-        id: "validate-report",
-        label: "Validate Report",
-        description: "Validate report data before submission.",
       },
     ],
   },
@@ -178,28 +114,6 @@ const valueSystemGroups = {
       },
     ],
   },
-  deleteReport: {
-    id: "deleteReport",
-    title: "Delete Assets / Reports",
-    tabs: [
-      {
-        id: "delete-report",
-        label: "Delete Assets / Reports",
-        description: "Delete reports and related assets safely.",
-      },
-    ],
-  },
-  myReports: {
-    id: "myReports",
-    title: "My Reports",
-    tabs: [
-      {
-        id: "my-reports",
-        label: "My Reports",
-        description: "Get Your All Reports At One place.",
-      },
-    ],
-  },
   adminConsole: {
     id: "adminConsole",
     title: "Super Admin Console",
@@ -236,11 +150,8 @@ const valueSystemCards = [
       "Upload, validate, and manage valuation reports across domains.",
     groups: [
       "uploadReports",
-      "uploadSingleReport",
       "taqeemInfo",
       "settings",
-      "deleteReport",
-      "myReports",
     ],
   },
   {
@@ -268,16 +179,6 @@ const valueSystemCards = [
 
 const viewTitles = {
   apps: "Apps",
-  "upload-report-elrajhi": "Upload Report (El Rajhi)",
-  "duplicate-report": "Upload Manual Report",
-  "multi-excel-upload": "Multi-Excel Upload",
-  "submit-reports-quickly": "Submit Reports Quickly",
-  "macro-edit": "Edit Macro",
-  "grab-macro-ids": "Grab Macro IDs",
-  "common-fields": "Add Common Fields",
-  "upload-excel": "Upload Excel",
-  "asset-create": "Create Asset",
-  "validate-report": "Validate Report",
   "taqeem-login": "Taqeem Login",
   "get-companies": "Get Companies",
   "check-status": "Check Browser",
@@ -295,8 +196,6 @@ const viewTitles = {
   "haraj-data-updated": "Haraj Data Updated",
   "mobasher-data": "Mobasher Data",
   "yalla-motor": "Yalla Motor",
-  "delete-report": "Delete Assets / Reports",
-  "my-reports": "My Reports",
   "system-status": "System Operating Status",
   "system-updates": "System Updates",
   statics: "Statics",

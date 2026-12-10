@@ -6,43 +6,29 @@ import Layout from "./components/Layout";
 import { SessionProvider, useSession } from "./context/SessionContext";
 import { SystemControlProvider } from "./context/SystemControlContext";
 import { NavStatusProvider } from "./context/NavStatusContext";
-import { ElrajhiUploadProvider } from "./context/ElrajhiUploadContext";
 
-import Registration from "./screens/Registration";
-import LoginForm from "./screens/LoginForm";
-import Profile from "./screens/Profile";
-import CheckBrowser from "./screens/CheckBrowser";
-import ValidateReport from "./screens/ValidateReport";
-import CompanyMembers from "./screens/CompanyMembers";
-import CompanyStatics from "./screens/CompanyStatics";
-import AssetCreate from "./screens/AssetCreate";
-import UploadExcel from "./screens/UploadExcel";
-import RealEstateUpload from "./screens/RealEstateUpload";
-import AddCommonFields from "./screens/AddCommonFields";
-import GrabMacroIds from "./screens/GrabMacroIds";
-import UploadAssets from "./screens/UploadAssets";
-import SubmitMacro from "./screens/MacroEdits";
-import DeleteReport from "./screens/DeleteReport";
-import MyReports from "./screens/MyReports";
-import GetCompanies from "./screens/GetCompanies";
-import Packages from "./screens/Packages";
-import TaqeemAuth from "./screens/TaqeemAuth";
-import SystemOperatingStatus from "./screens/SystemOperatingStatus";
-import SystemUpdates from "./screens/SystemUpdates";
-import Statics from "./screens/Statics";
-import Tickets from "./screens/Tickets";
-import ElRajhiUploadReport from "./screens/ElRajhiUploadReport";
-import DuplicateReport from "./screens/DuplicateReport";
-import MultiExcelUpload from "./screens/MultiExcelUpload";
-import SubmitReportsQuickly from "./screens/SubmitReportsQuickly";
+import Registration from "./screens/auth/Registration";
+import LoginForm from "./screens/auth/LoginForm";
+import Profile from "./screens/auth/Profile";
+import CheckBrowser from "./screens/auth/CheckBrowser";
+import CompanyMembers from "./screens/company/CompanyMembers";
+import CompanyStatics from "./screens/company/CompanyStatics";
+import RealEstateUpload from "./screens/realEstate/RealEstateUpload";
+import GetCompanies from "./screens/auth/GetCompanies";
+import Packages from "./screens/company/Packages";
+import TaqeemAuth from "./screens/auth/TaqeemAuth";
+import SystemOperatingStatus from "./screens/admin/SystemOperatingStatus";
+import SystemUpdates from "./screens/admin/SystemUpdates";
+import Statics from "./screens/admin/Statics";
+import Tickets from "./screens/company/Tickets";
 import { RamProvider } from "./context/RAMContext";
-import ValuationSystem from "./screens/ValuationSystem";
-import WordCopy from "./screens/WordCopy";
-import HarajData from "./screens/HarajData";
-import HarajDataUpdated from "./screens/HarajDataUpdated";
-import HarajScrapeData from "./screens/HarajScrapeData";
-import MobasherData from "./screens/MobasherData";
-import YallaMotor from "./screens/YallaMotor";
+import ValuationSystem from "./screens/evaluationSources/ValuationSystem";
+import WordCopy from "./screens/evaluationSources/WordCopy";
+import HarajData from "./screens/evaluationSources/HarajData";
+import HarajDataUpdated from "./screens/evaluationSources/HarajDataUpdated";
+import HarajScrapeData from "./screens/evaluationSources/HarajScrapeData";
+import MobasherData from "./screens/evaluationSources/MobasherData";
+import YallaMotor from "./screens/evaluationSources/YallaMotor";
 import Apps from "./screens/Apps";
 import { ValueNavProvider } from "./context/ValueNavContext";
 import ComingSoon from "./screens/ComingSoon";
@@ -197,40 +183,11 @@ const AppContent = () => {
       case "check-status":
         return <CheckBrowser />;
 
-      case "validate-report":
-        return <ValidateReport />;
-
-      case "asset-create":
-        return <AssetCreate />;
-
       case "company-members":
         return <CompanyMembers />;
 
       case "company-statics":
         return <CompanyStatics />;
-
-      case "upload-excel":
-        return <UploadExcel />;
-
-      case "common-fields":
-        return <AddCommonFields />;
-
-      case "grab-macro-ids":
-        return <GrabMacroIds />;
-
-      case "upload-assets":
-        return <UploadAssets onViewChange={handleViewChange} />;
-
-      case "macro-edit":
-        return <SubmitMacro />;
-
-      case "delete-report":
-        return <DeleteReport />;
-      case "my-reports":
-        return <MyReports onViewChange={handleViewChange} />;
-
-      case "my-reports":
-        return <MyReports onViewChange={handleViewChange} />;
 
       case "get-companies":
         return <GetCompanies onViewChange={handleViewChange} />;
@@ -253,20 +210,8 @@ const AppContent = () => {
       case "statics":
         return <Statics />;
 
-      case "upload-report-elrajhi":
-        return <ElRajhiUploadReport onViewChange={handleViewChange} />;
-
-      case "duplicate-report":
-        return <DuplicateReport onViewChange={handleViewChange} />;
-
-      case "multi-excel-upload":
-        return <MultiExcelUpload onViewChange={handleViewChange} />;
-
       case "real-estate-upload":
         return <RealEstateUpload onViewChange={handleViewChange} />;
-
-      case "submit-reports-quickly":
-        return <SubmitReportsQuickly onViewChange={handleViewChange} />;
 
       case "valuation-system":
         return <ValuationSystem />;
@@ -307,13 +252,11 @@ const App = () => {
       <SystemControlProvider>
         <NavStatusProvider>
           <RamProvider>
-            <ElrajhiUploadProvider>
-              <NotificationProvider>
-                <ValueNavProvider>
-                  <AppContent />
-                </ValueNavProvider>
-              </NotificationProvider>
-            </ElrajhiUploadProvider>
+            <NotificationProvider>
+              <ValueNavProvider>
+                <AppContent />
+              </ValueNavProvider>
+            </NotificationProvider>
           </RamProvider>
         </NavStatusProvider>
       </SystemControlProvider>

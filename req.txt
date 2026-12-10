@@ -1,6 +1,4 @@
 nodriver
-dotenv
-motor
-bs4
+python-dotenv
 aiohttp
 httpx

@@ -340,16 +340,6 @@ class PythonWorkerService {
             if (response.type === 'progress') {
                 let reportId = response.reportId || response.processId;
 
-                // Extract reportId from processId for delete-report processes
-                if (response.processId && response.processId.startsWith('delete-report-')) {
-                    reportId = response.processId.replace('delete-report-', '');
-                }
-
-                // Extract reportId from processId for delete-incomplete-assets processes
-                if (response.processId && response.processId.startsWith('delete-incomplete-assets-')) {
-                    reportId = response.processId.replace('delete-incomplete-assets-', '');
-                }
-
                 const callback = this.progressCallbacks.get(reportId);
                 if (callback) {
                     // Transform the progress data to match frontend expectations

@@ -26,7 +26,6 @@ import {
   canAccessGroup,
   filterTabsByAccess,
   getFirstAccessibleTabId,
-  isSuperAdminUser,
 } from "../utils/viewAccess";
 import { useTranslation } from "react-i18next";
 
@@ -77,7 +76,6 @@ const Sidebar = ({ currentView, onViewChange }) => {
   const ticketsBlocked = isFeatureBlocked("tickets");
   const isCompanyHead =
     user?.type === "company" || user?.role === "company-head";
-  const isUser000 = isSuperAdminUser(user);
   const clickDelayMs = 160;
   const delayViewChange = (nextView) => {
     if (!onViewChange) return;
@@ -87,12 +85,7 @@ const Sidebar = ({ currentView, onViewChange }) => {
 
   const mainLinks = [
     { id: "uploadReports", label: "Upload Reports" },
-    ...(isUser000
-      ? [{ id: "uploadSingleReport", label: "Upload Single Report" }]
-      : []),
     ...(isAdmin ? [{ id: "taqeemInfo", label: "Taqeem Info" }] : []),
-    // { id: "deleteReport", label: "Delete Report" },
-    // { id: "myReports", label: "My Reports" },
   ];
 
   const adminLinks = [

@@ -1,27 +1,15 @@
 import asyncio
-import json
-import os
 import traceback
 
 import aiohttp
 
+from scripts.core.config import BACKEND_URL
+
 
 async def register_user(user_data):
     try:
-        # Allow multiple backend candidates. Prefer explicit BACKEND_URL, then localhost.
-        env_url = os.getenv("BACKEND_URL")
-        candidates = []
-        if env_url:
-            candidates.append(env_url.rstrip("/"))
-        # common local dev addresses
-        candidates.extend(
-            [
-                "http://167.71.231.64:3000",
-                # "http://localhost:3000",
-                "http://127.0.0.1:3000",
-                "https://future-electron-backend.onrender.com",
-            ]
-        )
+        # Configured backend first (scripts/core/config.py), then the hosted fallback.
+        candidates = [BACKEND_URL, "https://future-electron-backend.onrender.com"]
 
         async with aiohttp.ClientSession() as session:
             last_error = None

@@ -1,7 +1,6 @@
 import asyncio
 import json
 import os
-import profile
 import sys
 import time
 import tempfile
