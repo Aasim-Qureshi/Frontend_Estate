@@ -2,6 +2,7 @@ const { ipcMain } = require("electron");
 
 let authHandlers,
   realEstateHandlers,
+  equipmentHandlers,
   workerHandlers,
   healthHandlers,
   packageHandlers,
@@ -13,6 +14,7 @@ try {
   const handlers = require("./handlers");
   authHandlers = handlers.authHandlers;
   realEstateHandlers = handlers.realEstateHandlers;
+  equipmentHandlers = handlers.equipmentHandlers;
   workerHandlers = handlers.workerHandlers;
   healthHandlers = handlers.healthHandlers;
   packageHandlers = handlers.packageHandlers;
@@ -214,6 +216,10 @@ function registerIpcHandlers() {
     valuationHandlers.handleAppendPreviewImages,
   );
 
+  // Equipment upload
+  ipcMain.handle("list-equipment-reports", equipmentHandlers.handleListReports);
+  ipcMain.handle("submit-equipment-step1", equipmentHandlers.handleSubmitStep1);
+
   // Real estate upload
   ipcMain.handle("submit-real-estate-report", realEstateHandlers.handleSubmitReport);
   ipcMain.handle("download-real-estate-pdf", realEstateHandlers.handleDownloadPdf);
@@ -233,6 +239,8 @@ function unregisterIpcHandlers() {
     // auth
     "login", "public-login", "submit-otp", "check-status", "get-companies",
     "get-profile", "navigate-to-company", "register", "open-taqeem-login",
+    // equipment
+    "list-equipment-reports", "submit-equipment-step1",
     // real estate
     "submit-real-estate-report", "download-real-estate-pdf",
     // worker / dialogs

@@ -257,6 +257,30 @@ async def _cmd_submit_real_estate_report(cmd):
     print(json.dumps(result), flush=True)
 
 
+async def _cmd_list_equipment_reports(cmd):
+    from scripts.equipment.record_map import list_equipment_records
+
+    result = {
+        "status": "SUCCESS",
+        "records": list_equipment_records(),
+        "commandId": cmd.get("commandId"),
+    }
+    print(json.dumps(result), flush=True)
+
+
+async def _cmd_submit_equipment_step1(cmd):
+    from scripts.equipment.flow import run_equipment_step1_flow
+
+    browser = await get_browser()
+    result = await run_equipment_step1_flow(
+        browser,
+        record_id=cmd.get("recordId"),
+        facility_id=cmd.get("facilityId"),
+    )
+    result["commandId"] = cmd.get("commandId")
+    print(json.dumps(result), flush=True)
+
+
 async def _cmd_close(cmd):
     await closeBrowser()
     result = {
@@ -300,6 +324,8 @@ COMMAND_HANDLERS = {
     "get-profile": _cmd_get_profile,
     "navigate-to-company": _cmd_navigate_to_company,
     "submit-real-estate-report": _cmd_submit_real_estate_report,
+    "list-equipment-reports": _cmd_list_equipment_reports,
+    "submit-equipment-step1": _cmd_submit_equipment_step1,
     "close": _cmd_close,
     "ping": _cmd_ping,
     "register": _cmd_register,

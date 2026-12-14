@@ -57,8 +57,11 @@ def opts_expr(cid: str) -> str:
 
 
 async def close_overlays(page):
-    if await page.evaluate(
-            "!!document.querySelector('.cdk-overlay-backdrop-showing, .mat-mdc-select-panel')"):
+    # A mat-dialog has its own .cdk-overlay-backdrop-showing; Escape would close the dialog itself.
+    # So a bare backdrop only counts when no dialog is open.
+    if await page.evaluate("""(() => !!document.querySelector('.mat-mdc-select-panel, .mat-datepicker-popup')
+            || (!!document.querySelector('.cdk-overlay-backdrop-showing')
+                && !document.querySelector('mat-dialog-container')))()"""):
         await escape(page)
         await asyncio.sleep(0.3)
 

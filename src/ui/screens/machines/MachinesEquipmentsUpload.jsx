@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -18,30 +18,31 @@ import {
   ACTIONS,
   PROGRESS_STATUS_CONFIG,
 } from "../realEstate/RealEstateUpload";
+import { useValueNav } from "../../context/ValueNavContext";
+import { useSession } from "../../context/SessionContext";
+import { useNavStatus } from "../../context/NavStatusContext";
+import { ensureTaqeemAuthorized } from "../../../shared/helper/taqeemAuthWrap";
 
-// ─── Dummy data (UI only) ──────────────────────────────────────────────────
-const DUMMY_REPORTS = [
-  {
-    id: "me-1001",
-    assignmentNumber: "1001",
-    taqeemId: null,
-    submitted: false,
-    sent: false,
-    approved: false,
-    data: {
-      assetName: "Hydraulic Excavator",
-      manufacturer: "Caterpillar",
-      model: "320 GC",
-      serialNo: "CAT0320GCXYZ12345",
-      yearOfManufacture: "2019",
-      condition: "جيدة",
-      quantity: "1",
-      location: "Riyadh",
-      valuationDate: "2026-12-01",
-      finalAssetValue: "450000",
-    },
-  },
-];
+// Records come from the Python worker (scripts/equipment/record_map.py).
+const AUTH_OK = ["SUCCESS","CHECK","AUTHORIZED","SYNCED","LOGIN_SUCCESS","NORMAL_ACCOUNT","BOOTSTRAP_GRANTED"];
+
+// Auth + company check, then Step 1 fill on Taqeem. Returns { ok, error? }.
+async function runStep1(report, ctx) {
+  const { selectedCompany, isGuest, login, onViewChange, isTaqeemLoggedIn, setTaqeemStatus } = ctx;
+  const facilityId = selectedCompany?.facilityId || selectedCompany?.officeId || null;
+  if (!facilityId) return { ok: false, error: "Select a company from the sidebar first." };
+
+  const auth = isTaqeemLoggedIn
+    ? { success: true, status: "SUCCESS" }
+    : await ensureTaqeemAuthorized(null, onViewChange, isTaqeemLoggedIn, 0, login, setTaqeemStatus, { isGuest });
+  const authed = auth === true || auth?.success === true || AUTH_OK.includes(String(auth?.status || "").toUpperCase());
+  if (!authed) return { ok: false, error: "Taqeem login/authorization failed." };
+
+  if (!window?.electronAPI?.submitEquipmentStep1) return { ok: false, error: "Equipment submit is not available." };
+  const res = await window.electronAPI.submitEquipmentStep1(report.id, facilityId);
+  if (res?.status !== "SUCCESS") return { ok: false, error: res?.error || `Step 1 failed${res?.step ? ` (${res.step})` : ""}.` };
+  return { ok: true };
+}
 
 const EDIT_FIELDS = [
   { key: "assetName", label: "Asset Name", type: "text" },
@@ -71,16 +72,15 @@ const BADGES = {
   NOT_SUBMITTED: { ...PROGRESS_STATUS_CONFIG.NOT_SUBMITTED, label: "New" },
 };
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
 // ─── Row ───────────────────────────────────────────────────────────────────
-const MachineRow = ({ report, selected, onToggle, onUpdate, onData }) => {
+const MachineRow = ({ report, selected, onToggle, onUpdate, onData, ctx }) => {
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(null);
   const [queued, setQueued] = useState([]);
   const [busy, setBusy] = useState(false);
   const [animating, setAnimating] = useState([]);
+  const [error, setError] = useState("");
 
   const badge = BADGES[getProgressStatus(report)];
   const done = new Set();
@@ -98,10 +98,12 @@ const MachineRow = ({ report, selected, onToggle, onUpdate, onData }) => {
   const handleGo = async () => {
     if (!queued.length) return;
     setBusy(true);
+    setError("");
     if (queued.includes("submit")) {
       setAnimating(["submitted"]);
-      await wait(1500);
-      onUpdate(report.id, { submitted: true, taqeemId: "3f9c1a2e-7b4d-4c1e-9a8f-1d2e3f4a5b6c" });
+      const r = await runStep1(report, ctx);
+      if (r.ok) onUpdate(report.id, { submitted: true });
+      else setError(r.error);
       setAnimating([]);
     }
     setQueued([]);
@@ -186,6 +188,10 @@ const MachineRow = ({ report, selected, onToggle, onUpdate, onData }) => {
         </div>
       </div>
 
+      {error && (
+        <p className="px-4 pb-2 text-[11px] font-semibold text-rose-600">{error}</p>
+      )}
+
       {expanded && (
         <div className="border-t border-slate-100 bg-white p-5">
           <div className="flex items-center justify-end mb-3 gap-2">
@@ -259,8 +265,39 @@ const MachineRow = ({ report, selected, onToggle, onUpdate, onData }) => {
 };
 
 // ─── Main Screen ───────────────────────────────────────────────────────────
-export default function MachinesEquipmentsUpload() {
-  const [reports, setReports] = useState(DUMMY_REPORTS);
+export default function MachinesEquipmentsUpload({ onViewChange }) {
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const { selectedCompany } = useValueNav();
+  const { login, isGuest } = useSession();
+  const { taqeemStatus, setTaqeemStatus } = useNavStatus();
+  const ctx = {
+    selectedCompany, isGuest, login, onViewChange, setTaqeemStatus,
+    isTaqeemLoggedIn: taqeemStatus?.state === "success",
+  };
+
+  const loadReports = async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const res = await window.electronAPI?.listEquipmentReports?.();
+      if (res?.status !== "SUCCESS") throw new Error(res?.error || "Could not load equipment reports.");
+      setReports(
+        (res.records || []).map((r) => ({
+          submitted: false, sent: false, approved: false, taqeemId: null, ...r,
+        })),
+      );
+    } catch (e) {
+      setLoadError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+    loadReports();
+  }, []);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -302,12 +339,20 @@ export default function MachinesEquipmentsUpload() {
     });
   const clearSelection = () => setSelectedIds(new Set());
 
-  // Bulk "Go": dummy — marks selected rows as submitted.
+  // Bulk "Go": run Step 1 one report at a time (one shared Taqeem browser).
   const handleBulkAction = async (actionId, ids) => {
     if (actionId === "submit") {
-      ids.forEach((id) =>
-        updateReport(id, { submitted: true, taqeemId: "3f9c1a2e-7b4d-4c1e-9a8f-1d2e3f4a5b6c" }),
-      );
+      setActionError("");
+      for (const id of ids) {
+        const report = reports.find((r) => r.id === id);
+        if (!report || report.submitted) continue;
+        const r = await runStep1(report, ctx);
+        if (r.ok) updateReport(id, { submitted: true });
+        else {
+          setActionError(`#${report.assignmentNumber}: ${r.error}`);
+          break;
+        }
+      }
     }
     clearSelection();
   };
@@ -381,6 +426,12 @@ export default function MachinesEquipmentsUpload() {
         )}
       </div>
 
+      {(loadError || actionError) && (
+        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-semibold text-rose-700">
+          {loadError || actionError}
+        </p>
+      )}
+
       {selectedIds.size > 0 && (
         <BulkBar
           selected={selectedIds}
@@ -403,8 +454,13 @@ export default function MachinesEquipmentsUpload() {
               onToggle={toggleOne}
               onUpdate={updateReport}
               onData={updateData}
+              ctx={ctx}
             />
           ))
+        ) : loading ? (
+          <div className="flex items-center justify-center py-20 text-slate-400">
+            <Loader2 className="w-5 h-5 animate-spin" />
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-slate-400">
             <Info className="w-8 h-8 mb-3" />

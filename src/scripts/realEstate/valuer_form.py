@@ -59,9 +59,15 @@ def _pick_valuer_option(opts, author):
     tokens, name = _valuer_keys(author)
     enabled = [o for o in opts if not o["dis"]]
     for t in tokens:
-        for o in enabled:
-            if t and t in norm(o["text"]):
-                return o
+        hits = [o for o in enabled if t and t in norm(o["text"])]
+        if len(hits) > 1:
+            # Same membership number listed more than once: the Owner is the
+            # primary member ("أساسي ... مالك"); prefer that entry.
+            if author.get("memberRole") == "company_admin":
+                hits.sort(key=lambda o: -(("مالك" in o["text"]) * 2 + ("أساسي" in o["text"])))
+            print(f"[i] {len(hits)} options match {t!r}; picking {hits[0]['text']!r}", file=sys.stderr)
+        if hits:
+            return hits[0]
     if name:
         for o in enabled:
             if name in norm(o["text"]):
@@ -135,23 +141,41 @@ async def fill_valuer_roles(page, idx, roles):
         return True
 
     cid = await _wait_control(page, LABEL_ROLES, idx)
-    if not cid or not await open_select(page, cid):
-        await close_overlays(page)
-        print(f"[!] valuer row {idx}: roles dropdown did not open", file=sys.stderr)
+    if not cid:
+        print(f"[!] valuer row {idx}: roles select not found", file=sys.stderr)
         return False
 
     ok_all = True
+    # The role list depends on the chosen participant (e.g. "اعتماد التقرير" is
+    # only offered for the Owner) and can refresh a moment after selecting
+    # them, so reopen the dropdown and retry before giving up on an option.
     for label in wanted:
-        opts = await jeval(page, opts_expr(cid))
         want = norm(label)
-        target = next((o for o in opts if not o["dis"] and norm(o["text"]) == want), None)
-        if not target:
-            print(f"[!] valuer row {idx}: role option {label!r} not found", file=sys.stderr)
+        done = False
+        for attempt in range(1, 5):
+            if not await open_select(page, cid):
+                await close_overlays(page)
+                await asyncio.sleep(0.8)
+                continue
+            opts = await jeval(page, opts_expr(cid))
+            target = next((o for o in opts if not o["dis"] and norm(o["text"]) == want), None)
+            if target:
+                if not target["sel"]:
+                    await click_option(page, cid, target["i"])
+                    await asyncio.sleep(0.3)
+                cur = await jeval(page, opts_expr(cid))
+                done = bool(target["i"] < len(cur) and cur[target["i"]]["sel"])
+                await close_overlays(page)
+                if done:
+                    break
+            else:
+                if attempt == 4:
+                    print(f"[i] valuer row {idx}: options seen: {[o['text'] for o in opts]}", file=sys.stderr)
+                await close_overlays(page)
+            await asyncio.sleep(1.0)
+        if not done:
+            print(f"[!] valuer row {idx}: role option {label!r} not found/selected", file=sys.stderr)
             ok_all = False
-            continue
-        if not target["sel"]:
-            await click_option(page, cid, target["i"])
-            await asyncio.sleep(0.25)
     await close_overlays(page)
     return ok_all
 

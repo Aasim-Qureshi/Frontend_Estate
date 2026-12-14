@@ -2,6 +2,7 @@ const PythonWorkerService = require('./PythonWorkerService');
 
 const AuthCommands = require('./commands/AuthCommands');
 const RealEstateCommands = require('./commands/RealEstateCommands');
+const EquipmentCommands = require('./commands/EquipmentCommands');
 
 class PythonAPI {
     constructor() {
@@ -9,6 +10,7 @@ class PythonAPI {
 
         this.auth = new AuthCommands(this.workerService);
         this.realEstate = new RealEstateCommands(this.workerService);
+        this.equipment = new EquipmentCommands(this.workerService);
     }
 
     async startWorker() {

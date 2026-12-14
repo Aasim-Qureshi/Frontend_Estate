@@ -72,6 +72,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
     };
   },
 
+  // Equipment upload
+  listEquipmentReports: () => safeInvoke("list-equipment-reports"),
+  submitEquipmentStep1: (recordId, facilityId = null) =>
+    safeInvoke("submit-equipment-step1", recordId, facilityId),
+
   // Real estate upload
   submitRealEstateReport: (recordId, pdfPath = null, approachSelections = null, facilityId = null) =>
     safeInvoke("submit-real-estate-report", recordId, pdfPath, approachSelections, facilityId),

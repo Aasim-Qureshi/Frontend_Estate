@@ -51,12 +51,10 @@ async def upload_file(page, path: str, testid: str = "input", timeout: float = 2
         print(f"[!] file input never appeared: {info}")
         return False
 
+    # send_file (CDP DOM.setFileInputFiles) already fires input+change; dispatching them again
+    # made the dropzone register the file twice.
     await el.send_file(abs_path)
-    await el.apply(
-        "(e) => { e.dispatchEvent(new Event('input', {bubbles: true}));"
-        " e.dispatchEvent(new Event('change', {bubbles: true})); }"
-    )
-    await asyncio.sleep(1)
+    await asyncio.sleep(0.3)
     name = await el.apply("(e) => e.files && e.files[0] ? e.files[0].name : ''")
     print(f"[{'+' if name else '!'}] file input holds: {name!r}")
     return bool(name)
