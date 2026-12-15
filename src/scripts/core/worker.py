@@ -276,6 +276,7 @@ async def _cmd_submit_equipment_step1(cmd):
         browser,
         record_id=cmd.get("recordId"),
         facility_id=cmd.get("facilityId"),
+        assets_mode=cmd.get("assetsMode") or "manual",
     )
     result["commandId"] = cmd.get("commandId")
     print(json.dumps(result), flush=True)

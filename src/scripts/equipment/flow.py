@@ -6,6 +6,7 @@ JSON channel, so logs go to stderr.
 """
 import asyncio
 import json
+import os
 import traceback
 
 from scripts.core.utils import log
@@ -194,7 +195,145 @@ async def _open_and_fill_partial(page, record: dict, total: float = 120, first_w
     return False
 
 
-async def run_equipment_step1_flow(browser, record_id=None, facility_id=None) -> dict:
+async def _add_asset(page, record: dict, record_id) -> dict | None:
+    """Step 2 common part: click "إضافة أصل", fill the description, save. None on success."""
+    d = record.get("data", {})
+    desc = f"{d.get('assetName', 'أصل')} - {d.get('manufacturer', '')} {d.get('model', '')}".strip()
+
+    await asyncio.sleep(1)
+    if not await _icon_button(page, "إضافة أصل", click=True, timeout=15):
+        return await re_flow._fail(page, "add_asset", "Could not click 'إضافة أصل'", record_id)
+
+    if not await wait_form_ready(page, ready_label="الوصف الكلي", timeout=20):
+        return await re_flow._fail(page, "add_asset", "Asset description form did not open", record_id)
+    if not await _fill_textarea(page, "الوصف الكلي", desc):
+        return await re_flow._fail(page, "add_asset", "Could not fill 'الوصف الكلي'", record_id)
+
+    if not await click_button_scoped(page, ["حفظ وإضافة الأصل"], timeout=20):
+        return await re_flow._fail(page, "save_asset", "'حفظ وإضافة الأصل' not clickable", record_id)
+    await asyncio.sleep(5)
+    await _wait_idle(page, quiet=5)
+    await wait_form_ready(page, timeout=60)
+    return None
+
+
+async def _step2_manual(page, record: dict, record_id) -> dict | None:
+    """Step 2, manual route: asset + one partial asset. None on success."""
+    failure = await _add_asset(page, record, record_id)
+    if failure:
+        return failure
+
+    # The partial button only enables once the asset is saved.
+    if not await _icon_button(page, "إضافة أصل جزئي يدوياً", click=False, timeout=60):
+        return await re_flow._fail(page, "partial_asset", "'إضافة أصل جزئي يدوياً' never became clickable", record_id)
+
+    if not await _open_and_fill_partial(page, record):
+        return await re_flow._fail(page, "partial_asset", "Partial asset modal kept closing / could not be filled within 2 minutes", record_id)
+
+    # Let the modal's calculations / loading finish; "حفظ" only enables once the form is valid.
+    await asyncio.sleep(2)
+    await wait_form_ready(page, timeout=30)
+    if not await click_testid_button(page, "continue", timeout=60):
+        return await re_flow._fail(page, "partial_asset", "Modal 'حفظ' stayed disabled (form invalid)", record_id)
+
+    for _ in range(120):
+        if not await _modal_open(page):
+            break
+        await asyncio.sleep(0.5)
+    else:
+        return await re_flow._fail(page, "partial_asset", "Partial asset modal did not close after saving", record_id)
+
+    log("[equipment] Partial asset saved", "OK")
+    return None
+
+
+def _find_assets_xlsx() -> str:
+    here = os.path.dirname(os.path.abspath(__file__))
+    for _ in range(7):
+        here = os.path.dirname(here)
+        for c in (os.path.join(here, "public", "taqeem_assets.xlsx"), os.path.join(here, "taqeem_assets.xlsx")):
+            if os.path.isfile(c):
+                return c
+    return os.path.join(here, "public", "taqeem_assets.xlsx")
+
+
+ASSETS_XLSX = _find_assets_xlsx()
+_UPLOAD_BUTTONS = ("رفع ملف الإكسل", "Upload Excel File")
+
+
+_JS_ATTACH = """
+(async (b64, name) => {
+    const inp = document.querySelector("input[type='file'][accept*='xls']");
+    if (!inp) return 'noinput';
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], name, {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    inp.files = dt.files;
+    inp.dispatchEvent(new Event('input', {bubbles: true}));
+    inp.dispatchEvent(new Event('change', {bubbles: true}));
+    return inp.files.length ? inp.files[0].name : 'empty';
+})
+"""
+
+
+async def _step2_excel(page, record: dict, record_id) -> dict | None:
+    """Step 2, Excel route (several assets): add the asset description first (the Excel button
+    stays disabled until the asset is saved), then attach taqeem_assets.xlsx to the card's hidden
+    file input. That input is what the "Upload Excel File" button opens a dialog for, so we set the
+    file directly instead and never click that button. None on success."""
+    if not os.path.isfile(ASSETS_XLSX):
+        return await re_flow._fail(page, "excel_missing", f"Excel file not found: {ASSETS_XLSX}", record_id)
+
+    failure = await _add_asset(page, record, record_id)
+    if failure:
+        return failure
+
+    # Wait for the card's upload button to enable (asset saved).
+    for label in _UPLOAD_BUTTONS:
+        if await _icon_button(page, label, click=False, timeout=20):
+            break
+    else:
+        log("[equipment] Excel upload button never looked enabled; trying the file input anyway", "WARN")
+
+    el = None
+    for _ in range(40):
+        el = await page.query_selector("input[type='file'][accept*='xls']")
+        if el:
+            break
+        await asyncio.sleep(0.5)
+    if not el:
+        return await re_flow._fail(page, "excel_input", "Excel file input not found on Step 2", record_id)
+
+    # The site clears the input right after it picks the file up, so reading input.files back
+    # looks empty even on success. Trust send_file not raising; only fall back if it did raise
+    # (a second attach would upload the file twice).
+    name = ""
+    try:
+        await el.send_file(os.path.abspath(ASSETS_XLSX))     # CDP; fires input/change itself
+        name = os.path.basename(ASSETS_XLSX)
+    except Exception as e:
+        log(f"[equipment] send_file raised {e!r:.160}; falling back to a page script", "WARN")
+        import base64
+        with open(ASSETS_XLSX, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode()
+        res = await page.evaluate(
+            f"({_JS_ATTACH})({json.dumps(b64)}, {json.dumps(os.path.basename(ASSETS_XLSX))})",
+            await_promise=True,
+        )
+        log(f"[equipment] Excel attach via page script: {res!r}", "INFO")
+        name = res if res not in ("noinput", "empty") else ""
+    if not name:
+        return await re_flow._fail(page, "excel_input", "Excel file was not attached", record_id)
+    log(f"[equipment] Excel attached: {name}", "OK")
+
+    await asyncio.sleep(3)
+    await _wait_idle(page, quiet=3, timeout=120)
+    return None
+
+
+async def run_equipment_step1_flow(browser, record_id=None, facility_id=None,
+                                    assets_mode: str = "manual") -> dict:
     facility = str(facility_id or "").strip()
     if not facility:
         return re_flow._early_fail("facility", "No company (facility) selected.", record_id)
@@ -242,45 +381,10 @@ async def run_equipment_step1_flow(browser, record_id=None, facility_id=None) ->
             return await re_flow._fail(page, "step1_next", "Still on Step 1 after saving", record_id)
         log("[equipment] Step 1 saved, on Step 2", "OK")
 
-        d = record.get("data", {})
-        desc = f"{d.get('assetName', 'أصل')} - {d.get('manufacturer', '')} {d.get('model', '')}".strip()
-
-        await asyncio.sleep(1)
-        if not await _icon_button(page, "إضافة أصل", click=True, timeout=15):
-            return await re_flow._fail(page, "add_asset", "Could not click 'إضافة أصل'", record_id)
-
-        if not await wait_form_ready(page, ready_label="الوصف الكلي", timeout=20):
-            return await re_flow._fail(page, "add_asset", "Asset description form did not open", record_id)
-        if not await _fill_textarea(page, "الوصف الكلي", desc):
-            return await re_flow._fail(page, "add_asset", "Could not fill 'الوصف الكلي'", record_id)
-
-        if not await click_button_scoped(page, ["حفظ وإضافة الأصل"], timeout=20):
-            return await re_flow._fail(page, "save_asset", "'حفظ وإضافة الأصل' not clickable", record_id)
-        await asyncio.sleep(5)
-        await _wait_idle(page, quiet=5)
-        await wait_form_ready(page, timeout=60)
-
-        # The partial button only enables once the asset is saved.
-        if not await _icon_button(page, "إضافة أصل جزئي يدوياً", click=False, timeout=60):
-            return await re_flow._fail(page, "partial_asset", "'إضافة أصل جزئي يدوياً' never became clickable", record_id)
-
-        if not await _open_and_fill_partial(page, record):
-            return await re_flow._fail(page, "partial_asset", "Partial asset modal kept closing / could not be filled within 2 minutes", record_id)
-
-        # Let the modal's calculations / loading finish; "حفظ" only enables once the form is valid.
-        await asyncio.sleep(2)
-        await wait_form_ready(page, timeout=30)
-        if not await click_testid_button(page, "continue", timeout=60):
-            return await re_flow._fail(page, "partial_asset", "Modal 'حفظ' stayed disabled (form invalid)", record_id)
-
-        for _ in range(120):
-            if not await _modal_open(page):
-                break
-            await asyncio.sleep(0.5)
-        else:
-            return await re_flow._fail(page, "partial_asset", "Partial asset modal did not close after saving", record_id)
-
-        log("[equipment] Partial asset saved", "OK")
+        failure = await (_step2_excel(page, record, record_id) if assets_mode == "excel"
+                         else _step2_manual(page, record, record_id))
+        if failure:
+            return failure
 
         # Step 2 -> Step 3: wait for the saved asset to finish loading, then continue.
         await asyncio.sleep(2)

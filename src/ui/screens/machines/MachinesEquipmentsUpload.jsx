@@ -39,7 +39,7 @@ async function runStep1(report, ctx) {
   if (!authed) return { ok: false, error: "Taqeem login/authorization failed." };
 
   if (!window?.electronAPI?.submitEquipmentStep1) return { ok: false, error: "Equipment submit is not available." };
-  const res = await window.electronAPI.submitEquipmentStep1(report.id, facilityId);
+  const res = await window.electronAPI.submitEquipmentStep1(report.id, facilityId, ctx.assetsMode || "manual");
   if (res?.status !== "SUCCESS") return { ok: false, error: res?.error || `Step 1 failed${res?.step ? ` (${res.step})` : ""}.` };
   return { ok: true };
 }
@@ -273,7 +273,9 @@ export default function MachinesEquipmentsUpload({ onViewChange }) {
   const { selectedCompany } = useValueNav();
   const { login, isGuest } = useSession();
   const { taqeemStatus, setTaqeemStatus } = useNavStatus();
+  const [assetsMode, setAssetsMode] = useState("manual");
   const ctx = {
+    assetsMode,
     selectedCompany, isGuest, login, onViewChange, setTaqeemStatus,
     isTaqeemLoggedIn: taqeemStatus?.state === "success",
   };
@@ -411,6 +413,15 @@ export default function MachinesEquipmentsUpload({ onViewChange }) {
             className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-[12px] text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300"
           />
         </div>
+        <select
+          value={assetsMode}
+          onChange={(e) => setAssetsMode(e.target.value)}
+          title="How Step 2 (assets) is filled on Taqeem"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+        >
+          <option value="manual">Assets: manual (one asset)</option>
+          <option value="excel">Assets: Excel (multiple assets)</option>
+        </select>
         {(statusFilter || search) && (
           <button
             type="button"

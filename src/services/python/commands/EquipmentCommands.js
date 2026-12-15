@@ -10,11 +10,12 @@ class EquipmentCommands {
     return this.worker.sendCommand({ action: "list-equipment-reports" });
   }
 
-  async submitStep1(recordId, facilityId = null) {
+  async submitStep1(recordId, facilityId = null, assetsMode = "manual") {
     return this.worker.sendCommand({
       action: "submit-equipment-step1",
       recordId,
       facilityId,
+      assetsMode,
     });
   }
 }
