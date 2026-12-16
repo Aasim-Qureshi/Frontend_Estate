@@ -108,7 +108,7 @@ const LoginForm = ({ onViewChange }) => {
                     }
 
                     onViewChange(nextView);
-                }, 500);
+                }, 0);
             } else {
                 throw new Error(
                     result?.error || result?.message || t("login.errors.loginFailed"),

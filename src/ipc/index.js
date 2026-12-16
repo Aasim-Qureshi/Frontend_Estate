@@ -5,7 +5,7 @@ let authHandlers,
   equipmentHandlers,
   workerHandlers,
   healthHandlers,
-  packageHandlers,
+  apiHandlers,
   systemHandlers,
   valuationHandlers,
   wordHandlers;
@@ -17,7 +17,7 @@ try {
   equipmentHandlers = handlers.equipmentHandlers;
   workerHandlers = handlers.workerHandlers;
   healthHandlers = handlers.healthHandlers;
-  packageHandlers = handlers.packageHandlers;
+  apiHandlers = handlers.apiHandlers;
   systemHandlers = handlers.systemHandlers;
   valuationHandlers = handlers.valuationHandlers;
   wordHandlers = handlers.wordHandlers;
@@ -186,11 +186,11 @@ function registerIpcHandlers() {
   //Health handlers
   ipcMain.handle("check-server-health", healthHandlers.handleHealth);
 
-  // Package handlers
+  // API handlers
   safeHandle(
     "api-request",
-    packageHandlers?.handleApiRequest,
-    "packageHandlers.handleApiRequest",
+    apiHandlers?.handleApiRequest,
+    "apiHandlers.handleApiRequest",
   );
 
   // System info handlers

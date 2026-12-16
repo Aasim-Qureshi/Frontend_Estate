@@ -195,7 +195,7 @@ async def _open_and_fill_partial(page, record: dict, total: float = 120, first_w
     return False
 
 
-async def _add_asset(page, record: dict, record_id) -> dict | None:
+async def _add_asset(page, record: dict, record_id, settle: bool = True) -> dict | None:
     """Step 2 common part: click "إضافة أصل", fill the description, save. None on success."""
     d = record.get("data", {})
     desc = f"{d.get('assetName', 'أصل')} - {d.get('manufacturer', '')} {d.get('model', '')}".strip()
@@ -211,9 +211,10 @@ async def _add_asset(page, record: dict, record_id) -> dict | None:
 
     if not await click_button_scoped(page, ["حفظ وإضافة الأصل"], timeout=20):
         return await re_flow._fail(page, "save_asset", "'حفظ وإضافة الأصل' not clickable", record_id)
-    await asyncio.sleep(5)
-    await _wait_idle(page, quiet=5)
-    await wait_form_ready(page, timeout=60)
+    if settle:
+        await asyncio.sleep(5)
+        await _wait_idle(page, quiet=5)
+        await wait_form_ready(page, timeout=60)
     return None
 
 
@@ -285,15 +286,23 @@ async def _step2_excel(page, record: dict, record_id) -> dict | None:
     if not os.path.isfile(ASSETS_XLSX):
         return await re_flow._fail(page, "excel_missing", f"Excel file not found: {ASSETS_XLSX}", record_id)
 
-    failure = await _add_asset(page, record, record_id)
+    failure = await _add_asset(page, record, record_id, settle=False)
     if failure:
         return failure
 
-    # Wait for the card's upload button to enable (asset saved).
-    for label in _UPLOAD_BUTTONS:
-        if await _icon_button(page, label, click=False, timeout=20):
-            break
-    else:
+    # Wait for the card's upload button to enable (= asset saved). One poll over both labels,
+    # so a label mismatch doesn't burn a full timeout.
+    loop = asyncio.get_event_loop()
+    end = loop.time() + 60
+    enabled = False
+    while loop.time() < end and not enabled:
+        for label in _UPLOAD_BUTTONS:
+            if await _icon_button(page, label, click=False, timeout=0.1):
+                enabled = True
+                break
+        else:
+            await asyncio.sleep(0.4)
+    if not enabled:
         log("[equipment] Excel upload button never looked enabled; trying the file input anyway", "WARN")
 
     el = None

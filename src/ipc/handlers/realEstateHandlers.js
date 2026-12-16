@@ -2,7 +2,7 @@ const pythonAPI = require("../../services/python/PythonAPI");
 const fs = require("fs");
 const path = require("path");
 const { app, net } = require("electron");
-const { buildAuthHeadersForBaseUrl, getSparkVisionBaseUrl } = require("./packageHandlers");
+const { buildAuthHeadersForBaseUrl, getSparkVisionBaseUrl } = require("./apiHandlers");
 
 const PDF_TIMEOUT_MS = 120000; // the backend renders the PDF on demand
 const PDF_HTTP_ERRORS = {

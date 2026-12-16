@@ -4,7 +4,7 @@ const authHandlers = require('./authHandlers');
 const realEstateHandlers = require('./realEstateHandlers');
 const equipmentHandlers = require('./equipmentHandlers');
 const healthHandlers = require('./healthHandlers');
-const packageHandlers = require('./packageHandlers');
+const apiHandlers = require('./apiHandlers');
 const systemHandlers = require('./systemHandlers');
 const valuationHandlers = require('./valuationHandlers');
 const wordHandlers = require('./wordHandlers');
@@ -15,7 +15,7 @@ module.exports = {
     realEstateHandlers,
     equipmentHandlers,
     healthHandlers,
-    packageHandlers,
+    apiHandlers,
     systemHandlers,
     valuationHandlers,
     wordHandlers

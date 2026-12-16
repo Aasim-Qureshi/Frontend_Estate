@@ -1,5 +1,5 @@
-// main process - packageHandlers.js
-const { ipcMain, session } = require("electron");
+// main process - apiHandlers.js
+const { app, session } = require("electron");
 const axios = require("axios");
 const process = require("process");
 
@@ -143,11 +143,17 @@ const buildAuthHeadersForBaseUrl = async (baseUrl, method) => {
   return headers;
 };
 
-// Spark Vision base URL (cookie-session backend): env override, else local dev.
-const getSparkVisionBaseUrl = () =>
-  (process.env.SPARK_VISION_BACKEND_URL || process.env.BACKEND_URL || "http://localhost:5000").replace(/\/$/, "");
+// Spark Vision base URL (cookie-session backend): localhost in development,
+// the production server when packaged. SPARK_VISION_BACKEND_URL overrides both.
+const SPARK_VISION_DEV_URL = "http://localhost:5000";
+const SPARK_VISION_PROD_URL = "http://167.71.231.64:5000";
+const isDevelopment = () => process.env.NODE_ENV === "development" || !app.isPackaged;
 
-const packageHandlers = {
+const getSparkVisionBaseUrl = () =>
+  (process.env.SPARK_VISION_BACKEND_URL ||
+    (isDevelopment() ? SPARK_VISION_DEV_URL : SPARK_VISION_PROD_URL)).replace(/\/$/, "");
+
+const apiHandlers = {
   async handleApiRequest(event, requestData) {
     if (!requestData || typeof requestData !== "object") {
       throw new Error(
@@ -167,13 +173,7 @@ const packageHandlers = {
     // Everything else stays on the legacy backend, unchanged.
     const candidates = [];
     if (useSparkVision) {
-      const envUrl = process.env.SPARK_VISION_BACKEND_URL || process.env.BACKEND_URL;
-      if (envUrl) candidates.push(envUrl.replace(/\/$/, ""));
-      candidates.push(
-        // "http://167.71.231.64:5000",
-        "http://localhost:5000",
-        // "http://127.0.0.1:5000",
-      );
+      candidates.push(getSparkVisionBaseUrl());
     } else {
       const envUrl = process.env.BACKEND_URL;
       if (envUrl) candidates.push(envUrl.replace(/\/$/, ""));
@@ -248,12 +248,14 @@ const packageHandlers = {
 
     let lastError = null;
 
-    for (const baseUrl of candidates) {
+    for (const [candIdx, baseUrl] of candidates.entries()) {
+      const isLast = candIdx === candidates.length - 1;
       try {
         return await attemptRequest(baseUrl);
       } catch (error) {
         // Retry once on ECONNREFUSED with a short delay
-        if (error.code === "ECONNREFUSED") {
+        // (only for the last candidate; otherwise move straight on to the next one)
+        if (error.code === "ECONNREFUSED" && isLast) {
           console.log(
             `[API] ECONNREFUSED on ${baseUrl}${url} — retrying in 2s...`,
           );
@@ -289,6 +291,6 @@ const packageHandlers = {
   },
 };
 
-module.exports = packageHandlers;
+module.exports = apiHandlers;
 module.exports.buildAuthHeadersForBaseUrl = buildAuthHeadersForBaseUrl;
 module.exports.getSparkVisionBaseUrl = getSparkVisionBaseUrl;

@@ -42,7 +42,7 @@ export const useSession = () => {
 /**
  * Auth is now Spark Vision's cookie session (sv_identity / sv_session /
  * sv_csrf), managed entirely by the main-process API handler
- * (packageHandlers.js) — it reads those cookies back onto every request and
+ * (apiHandlers.js) — it reads those cookies back onto every request and
  * writes/clears them from Set-Cookie responses. This context no longer
  * stores or tracks a bearer token at all; it only mirrors the `user` object
  * for the renderer to read synchronously.
@@ -118,7 +118,7 @@ export const SessionProvider = ({ children }) => {
     safeRemove(localStorageRef, USER_STORAGE_KEY);
 
     // Let Spark Vision clear its own sv_session cookie (it responds with a
-    // Set-Cookie that expires it; packageHandlers.js's cookie-removal logic
+    // Set-Cookie that expires it; apiHandlers.js's cookie-removal logic
     // then removes it from Electron's cookie store). Fire-and-forget: the
     // renderer's user state is already cleared above regardless of outcome.
     if (window?.electronAPI?.apiRequest) {
