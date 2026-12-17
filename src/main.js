@@ -452,15 +452,36 @@ function createWindow() {
   });
 }
 
-// Electron app event handlers
-app.whenReady().then(async () => {
-  // Always start with a clean auth state so reopening the app requires login.
-  await clearPersistedAuthState();
+// The website opens the app with a valuetech:// link. Unpackaged, Windows has to
+// be told to start electron.exe with this project folder.
+const PROTOCOL = "valuetech";
+if (app.isPackaged) {
+  app.setAsDefaultProtocolClient(PROTOCOL);
+} else {
+  app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [app.getAppPath()]);
+}
 
-  // Register IPC handlers BEFORE creating window to avoid race conditions
-  registerIpcHandlers();
-  createWindow();
-});
+// Electron app event handlers
+if (!app.requestSingleInstanceLock()) {
+  // Already running: the first instance gets "second-instance" and comes forward.
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+
+  app.whenReady().then(async () => {
+    // Always start with a clean auth state so reopening the app requires login.
+    await clearPersistedAuthState();
+
+    // Register IPC handlers BEFORE creating window to avoid race conditions
+    registerIpcHandlers();
+    createWindow();
+  });
+}
 
 app.on("window-all-closed", async () => {
   // Drop persisted auth state on app close.
