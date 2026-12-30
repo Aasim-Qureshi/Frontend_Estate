@@ -273,7 +273,7 @@ const Profile = ({ onViewChange }) => {
             onClick={() => onViewChange("packages")}
             className="flex-1 bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium"
           >
-            View Packages
+            View Points
           </button>
           <button
             onClick={handleLogout}

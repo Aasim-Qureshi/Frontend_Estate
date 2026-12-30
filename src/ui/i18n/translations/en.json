@@ -158,7 +158,17 @@
             "links": {
                 "company-members": "Company Members",
                 "company-statics": "Company Statics"
-            }
+            },
+            "quickFetch": "Quick Fetch (companies only)",
+            "fullFetch": "Full Fetch (companies + type)",
+            "fullFetchHint": "Also detects each company's type. Creates a draft report on Taqeem for every company checked.",
+            "fullFetchProgress": "Detecting types {{done}}/{{total}}...",
+            "detectingType": "Detecting company type {{current}}/{{total}}: {{name}}",
+            "detectTypeSomeFailed": "Type detection failed for {{failed}} of {{total}} companies. Set them in Settings > Company Management.",
+            "noRealEstate": "No real estate companies.",
+            "noEquipment": "No equipment companies.",
+            "unknownTypeHint": "{{count}} companies have an unknown type. Set their type in Settings > Company Management.",
+            "openCompanyManagement": "Open Company Management"
         },
         "admin": {
             "title": "Super Admin",
@@ -298,8 +308,8 @@
                 "description": "Manage your profile, password, and account details."
             },
             "packages": {
-                "label": "Packages",
-                "description": "Review and manage packages and subscriptions."
+                "label": "Points",
+                "description": "Your company's Spark Vision points."
             },
             "delete-report": {
                 "label": "Delete Assets / Reports",
@@ -336,6 +346,10 @@
             "statics": {
                 "label": "Statics",
                 "description": "Review system-wide statistics and activity."
+            },
+            "company-management": {
+                "label": "Company Management",
+                "description": "Taqeem companies you have fetched and their report type."
             }
         },
         "cards": {
@@ -375,7 +389,7 @@
             "company-members": "Company Members",
             "company-statics": "Company Statics",
             "profile": "Profile",
-            "packages": "Packages",
+            "packages": "Points",
             "tickets": "Contact technical support",
             "admin-packages": "Packages",
             "valuation-system": "Valuation System",
@@ -1261,6 +1275,94 @@
             "loginToApplyUpdates": "Login required to apply updates",
             "noSystemState": "No system state available",
             "activateFailed": "Failed to activate"
+        }
+    },
+    "billing": {
+        "blocked": {
+            "title": {
+                "insufficient_points": "Not enough points",
+                "not_covered": "Not included in your package",
+                "limit_reached": "Package limit reached",
+                "member_cap_reached": "Monthly limit reached",
+                "suspended": "Package suspended"
+            },
+            "text": {
+                "insufficient_points": "This submission needs {{points}} points. Your balance is {{balance}} points.",
+                "not_covered": "Submitting to Taqeem is not part of your company's current package.",
+                "limit_reached": "Submitting to Taqeem has reached the limit of your company's current package.",
+                "member_cap_reached": "This submission needs {{points}} points, which is more than you have left of your monthly limit.",
+                "suspended": "Submitting to Taqeem is not available while your company's package is suspended."
+            },
+            "next": {
+                "buy": "Packages and points are bought on the Spark Vision website by your company admin.",
+                "suspended": "Contact Spark Vision to resume it.",
+                "member_cap_reached": "The limit resets on the 1st of next month."
+            }
+        },
+        "openBilling": "Open Spark Vision billing",
+        "close": "Close",
+        "points": {
+            "title": "Points",
+            "subtitle": "Submitting a report to Taqeem uses points from your company's Spark Vision package.",
+            "balance": "Balance",
+            "pointsUnit": "points",
+            "perSubmission": "Per submission",
+            "refresh": "Refresh",
+            "loading": "Loading…",
+            "buyNote": "Packages and extra points are bought on the Spark Vision website. Your new balance shows here right after.",
+            "status": {
+                "off": "Billing is not active yet: submissions are free for now.",
+                "guest": "Sign in with your Spark Vision account to see your company's points.",
+                "unchecked": "Could not reach Spark Vision. Check your connection and refresh.",
+                "no_package": "Your company has no active package. Choose one on the Spark Vision website.",
+                "exempt": "Your company is not charged for submissions.",
+                "super_admin": "Super admins are not charged for submissions.",
+                "free": "Submitting to Taqeem is free in your current package.",
+                "blocked": "You can't submit right now. See the reason below.",
+                "ok": "You have enough points to submit."
+            }
+        }
+    },
+    "companyManagement": {
+        "title": "Company Management",
+        "subtitle": "{{count}} Taqeem companies fetched for your company.",
+        "draftWarning": "Detecting a type opens Taqeem's create-report form for that company and saves page 1 with default values. This creates a draft report on Taqeem for every company checked. Drafts are not deleted automatically; the draft's report number is shown next to the company.",
+        "taqeemOff": "Log in to Taqeem before detecting types.",
+        "progress": "Detecting types: {{done}} of {{total}} done...",
+        "loading": "Loading companies...",
+        "empty": "No companies yet. Use Quick Fetch or Full Fetch in the sidebar to fetch them from Taqeem.",
+        "draftNumber": "Taqeem draft: {{number}}",
+        "types": {
+            "unknown": "Unknown",
+            "realEstate": "Real estate",
+            "equipment": "Equipment"
+        },
+        "source": {
+            "manual": "Set manually",
+            "detected": "Detected",
+            "unverified": "Unverified"
+        },
+        "columns": {
+            "name": "Company",
+            "officeId": "Office ID",
+            "type": "Type",
+            "status": "Status",
+            "actions": "Actions"
+        },
+        "status": {
+            "running": "Detecting...",
+            "success": "Detected",
+            "failed": "Failed"
+        },
+        "actions": {
+            "refresh": "Refresh",
+            "detect": "Detect type",
+            "detectSelected": "Detect type of selected ({{count}})",
+            "detectUnknown": "Detect all unknown ({{count}})"
+        },
+        "messages": {
+            "someFailed": "Detection failed for {{failed}} of {{total}} companies.",
+            "allDone": "Detected the type of {{total}} companies."
         }
     }
 }

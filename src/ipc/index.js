@@ -8,7 +8,8 @@ let authHandlers,
   apiHandlers,
   systemHandlers,
   valuationHandlers,
-  wordHandlers;
+  wordHandlers,
+  billingHandlers;
 
 try {
   const handlers = require("./handlers");
@@ -21,6 +22,7 @@ try {
   systemHandlers = handlers.systemHandlers;
   valuationHandlers = handlers.valuationHandlers;
   wordHandlers = handlers.wordHandlers;
+  billingHandlers = handlers.billingHandlers;
   console.log("[IPC] All handler modules loaded successfully");
 } catch (error) {
   console.error("[IPC] ERROR loading handlers:", error);
@@ -84,6 +86,11 @@ function registerIpcHandlers() {
       "get-companies",
       authHandlers.handleGetCompanies,
       "authHandlers.handleGetCompanies",
+    );
+    safeHandle(
+      "detect-company-type",
+      authHandlers.handleDetectCompanyType,
+      "authHandlers.handleDetectCompanyType",
     );
     safeHandle(
       "get-profile",
@@ -223,6 +230,9 @@ function registerIpcHandlers() {
   // Real estate upload
   ipcMain.handle("submit-real-estate-report", realEstateHandlers.handleSubmitReport);
   ipcMain.handle("download-real-estate-pdf", realEstateHandlers.handleDownloadPdf);
+  // Points: asked before a submission starts (the hold itself happens inside the submit handler)
+  ipcMain.handle("billing-check", billingHandlers.handleCheck);
+  ipcMain.handle("billing-open-page", billingHandlers.handleOpenPage);
   ipcMain.handle(
     "valuation-append-registration-certificates",
     valuationHandlers.handleAppendRegistrationCertificates,
@@ -237,12 +247,12 @@ function registerIpcHandlers() {
 function unregisterIpcHandlers() {
   [
     // auth
-    "login", "public-login", "submit-otp", "check-status", "get-companies",
+    "login", "public-login", "submit-otp", "check-status", "get-companies", "detect-company-type",
     "get-profile", "navigate-to-company", "register", "open-taqeem-login",
     // equipment
     "list-equipment-reports", "submit-equipment-step1",
     // real estate
-    "submit-real-estate-report", "download-real-estate-pdf",
+    "submit-real-estate-report", "download-real-estate-pdf", "billing-check", "billing-open-page",
     // worker / dialogs
     "ping-worker", "worker-status", "show-open-dialog", "show-open-dialog-word",
     "show-open-dialog-images", "select-folder", "open-external", "open-web-window",

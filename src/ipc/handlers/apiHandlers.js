@@ -10,11 +10,11 @@ const SV_CSRF_COOKIE_NAME = "sv_csrf";
 const SV_CSRF_HEADER_NAME = "x-csrf-token";
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-// Only auth endpoints (/api/auth/...) live on Spark Vision. Everything else
-// (transactions, companies, taqeem sync, etc.) still lives on the legacy
-// backend at port 3000.
+// Auth (/api/auth/...) and billing (/api/company/billing/...) live on Spark
+// Vision. Everything else (transactions, companies, taqeem sync, etc.) still
+// lives on the legacy backend at port 3000.
 const isSparkVisionRoute = (url) =>
-  /^\/api\/auth(\/|$)/.test(String(url || ""));
+  /^\/api\/(auth|company\/billing)(\/|\?|$)/.test(String(url || ""));
 
 const isAuthExpired = (status, message) => {
   const code = Number(status || 0);
@@ -153,6 +153,64 @@ const getSparkVisionBaseUrl = () =>
   (process.env.SPARK_VISION_BACKEND_URL ||
     (isDevelopment() ? SPARK_VISION_DEV_URL : SPARK_VISION_PROD_URL)).replace(/\/$/, "");
 
+// Persist any cookies Spark Vision sets/refreshes/clears back into Electron's
+// cookie store so subsequent requests carry them.
+const persistSparkVisionCookies = async (baseUrl, response) => {
+  const setCookieHeader =
+    response.headers?.["set-cookie"] || response.headers?.["Set-Cookie"];
+  if (!setCookieHeader) return;
+  const cookieStrings = Array.isArray(setCookieHeader)
+    ? setCookieHeader
+    : [setCookieHeader];
+  for (const cookieStr of cookieStrings) {
+    try {
+      const parsed = parseSetCookieString(cookieStr);
+      await setElectronCookieForBaseUrl(baseUrl, parsed);
+    } catch (err) {
+      console.warn(
+        "[Cookies] Could not parse/set Set-Cookie header:",
+        cookieStr,
+        err,
+      );
+    }
+  }
+};
+
+// True when this app holds a Spark Vision login (sv_session). Without one the
+// user is a Taqeem-only guest: they have no company, so no wallet to bill.
+const hasSparkVisionSession = async () => {
+  try {
+    const base = getSparkVisionBaseUrl();
+    const cookies = await session.defaultSession.cookies.get({
+      url: /^https?:\/\//i.test(base) ? base : `http://${base}`,
+    });
+    return cookies.some((c) => c.name === "sv_session");
+  } catch (err) {
+    console.warn("[Cookies] Could not read Spark Vision session", err);
+    return false;
+  }
+};
+
+// One call to Spark Vision from the main process (billing). Replays and
+// refreshes the cookie session like handleApiRequest, but returns the HTTP
+// status instead of throwing, so the caller can tell "not enough points" (402)
+// from "not signed in" (401) from "not found" (404). Only a network failure
+// throws.
+const callSparkVision = async (method, url, data) => {
+  const baseUrl = getSparkVisionBaseUrl();
+  const authHeaders = await buildAuthHeadersForBaseUrl(baseUrl, method);
+  const response = await axios({
+    method: String(method).toUpperCase(),
+    url: `${baseUrl}${url}`,
+    headers: { "Content-Type": "application/json", ...authHeaders },
+    data,
+    timeout: 30000,
+    validateStatus: () => true,
+  });
+  await persistSparkVisionCookies(baseUrl, response);
+  return { status: response.status, data: response.data };
+};
+
 const apiHandlers = {
   async handleApiRequest(event, requestData) {
     if (!requestData || typeof requestData !== "object") {
@@ -203,30 +261,8 @@ const apiHandlers = {
 
       const response = await axios(config);
 
-      // Persist any cookies Spark Vision sets/refreshes/clears back into
-      // Electron's cookie store so subsequent requests carry them. Only
-      // relevant for Spark Vision — the legacy backend doesn't set these.
-      if (useSparkVision) {
-        const setCookieHeader =
-          response.headers?.["set-cookie"] || response.headers?.["Set-Cookie"];
-        if (setCookieHeader) {
-          const cookieStrings = Array.isArray(setCookieHeader)
-            ? setCookieHeader
-            : [setCookieHeader];
-          for (const cookieStr of cookieStrings) {
-            try {
-              const parsed = parseSetCookieString(cookieStr);
-              await setElectronCookieForBaseUrl(baseUrl, parsed);
-            } catch (err) {
-              console.warn(
-                "[Cookies] Could not parse/set Set-Cookie header:",
-                cookieStr,
-                err,
-              );
-            }
-          }
-        }
-      }
+      // Only relevant for Spark Vision — the legacy backend doesn't set these.
+      if (useSparkVision) await persistSparkVisionCookies(baseUrl, response);
 
       if (response.status >= 200 && response.status < 300) {
         return response.data;
@@ -294,3 +330,5 @@ const apiHandlers = {
 module.exports = apiHandlers;
 module.exports.buildAuthHeadersForBaseUrl = buildAuthHeadersForBaseUrl;
 module.exports.getSparkVisionBaseUrl = getSparkVisionBaseUrl;
+module.exports.callSparkVision = callSparkVision;
+module.exports.hasSparkVisionSession = hasSparkVisionSession;

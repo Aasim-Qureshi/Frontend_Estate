@@ -172,7 +172,9 @@ const Layout = ({ children, currentView, onViewChange }) => {
         activeGroup,
         selectedDomain,
         selectedCompany,
-        companies,
+        // Companies of the current upload tab's type (all companies elsewhere).
+        visibleCompanies: companies,
+        companies: allCompanies,
         chooseCard,
         chooseDomain,
         setSelectedCompany,
@@ -521,7 +523,7 @@ const Layout = ({ children, currentView, onViewChange }) => {
         isGuest &&
         (
             Boolean(selectedCompany) ||
-            (Array.isArray(companies) && companies.length > 0) ||
+            (Array.isArray(allCompanies) && allCompanies.length > 0) ||
             Boolean(
                 user?.taqeemUser ||
                 user?.taqeem?.username ||
