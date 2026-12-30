@@ -8,6 +8,7 @@ const apiHandlers = require('./apiHandlers');
 const systemHandlers = require('./systemHandlers');
 const valuationHandlers = require('./valuationHandlers');
 const wordHandlers = require('./wordHandlers');
+const billingHandlers = require('./billingHandlers');
 
 module.exports = {
     authHandlers,
@@ -18,5 +19,6 @@ module.exports = {
     apiHandlers,
     systemHandlers,
     valuationHandlers,
-    wordHandlers
+    wordHandlers,
+    billingHandlers
 };

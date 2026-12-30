@@ -114,8 +114,13 @@ const valueSystemGroups = {
       },
       {
         id: "packages",
-        label: "Packages",
-        description: "Review and manage packages and subscriptions.",
+        label: "Points",
+        description: "Your company's Spark Vision points.",
+      },
+      {
+        id: "company-management",
+        label: "Company Management",
+        description: "Taqeem companies you have fetched and their report type.",
       },
     ],
   },
@@ -132,11 +137,6 @@ const valueSystemGroups = {
         id: "system-updates",
         label: "System Updates",
         description: "Publish and manage system update releases.",
-      },
-      {
-        id: "admin-packages",
-        label: "Packages",
-        description: "Manage packages and subscriptions.",
       },
       {
         id: "statics",
@@ -190,9 +190,8 @@ const viewTitles = {
   "company-members": "Company Members",
   "company-statics": "Company Statics",
   profile: "Profile",
-  packages: "Packages",
+  packages: "Points",
   tickets: "Contact technical support",
-  "admin-packages": "Packages",
   "valuation-system": "Valuation System",
   "word-copy": "Word Copy",
   haraj: "Haraj",

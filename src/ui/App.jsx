@@ -16,7 +16,8 @@ import CompanyStatics from "./screens/company/CompanyStatics";
 import RealEstateUpload from "./screens/realEstate/RealEstateUpload";
 import MachinesEquipmentsUpload from "./screens/machines/MachinesEquipmentsUpload";
 import GetCompanies from "./screens/auth/GetCompanies";
-import Packages from "./screens/company/Packages";
+import Points from "./screens/company/Points";
+import CompanyManagement from "./screens/company/CompanyManagement";
 import TaqeemAuth from "./screens/auth/TaqeemAuth";
 import SystemOperatingStatus from "./screens/admin/SystemOperatingStatus";
 import SystemUpdates from "./screens/admin/SystemUpdates";
@@ -193,11 +194,12 @@ const AppContent = () => {
       case "get-companies":
         return <GetCompanies onViewChange={handleViewChange} />;
 
+      // Points come from Spark Vision; packages are bought and managed on its website.
       case "packages":
-        return <Packages />;
+        return <Points />;
 
-      case "admin-packages":
-        return <Packages />;
+      case "company-management":
+        return <CompanyManagement />;
 
       case "tickets":
         return <Tickets onViewChange={handleViewChange} />;

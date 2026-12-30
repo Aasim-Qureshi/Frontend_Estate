@@ -28,6 +28,7 @@ import {
 import { useSession } from "../../context/SessionContext";
 import { useNavStatus } from "../../context/NavStatusContext";
 import { ensureTaqeemAuthorized } from "../../../shared/helper/taqeemAuthWrap";
+import { PointsBlockedModal } from "../../components/billing/PointsBlocked";
 
 // ─── API host config ───────────────────────────────────────────────────────
 // Flip this ONE flag to switch every request in this file between the cloud
@@ -915,6 +916,13 @@ async function performTaqeemActions({
       failure = { step: "exception", error: err?.message || String(err) };
     }
 
+    // Refused for points: the user was blocked, nothing failed. The dialog explains it.
+    if (submitResult?.step === "billing" && submitResult?.code === "BILLING_REFUSED") {
+      onProgress({ submitted: false, failed: null });
+      onAnimating([]);
+      return { ok: false, billing: submitResult };
+    }
+
     if (failure) {
       onProgress({
         submitted: false,
@@ -986,6 +994,23 @@ const ActionSelector = ({
   const [showApproachModal, setShowApproachModal] = useState(false);
   const [pendingUsedMethods, setPendingUsedMethods] = useState({});
   const [approachSelections, setApproachSelections] = useState(null);
+  const [pointsBlocked, setPointsBlocked] = useState(null);
+
+  // Asked as soon as "submit" is queued, before any prompt or work: a shortage is shown
+  // up front. A problem with the check itself lets the user continue; the hold at
+  // submit time is the real gate.
+  const pointsAllowed = async () => {
+    try {
+      const answer = await window?.electronAPI?.checkBilling?.("re-submit", 1);
+      if (answer && answer.allowed === false) {
+        setPointsBlocked(answer);
+        return false;
+      }
+    } catch (err) {
+      console.warn("[RealEstateUpload] points check failed:", err);
+    }
+    return true;
+  };
 
   const doneFromReport = new Set();
   if (taqeemState.submitted || taqeemState.taqeemId)
@@ -999,7 +1024,8 @@ const ActionSelector = ({
       return true;
     };
 
-  const toggleAction = (actionId) => {
+  const toggleAction = async (actionId) => {
+    if (actionId === "submit" && !queued.includes(actionId) && !(await pointsAllowed())) return;
     setQueued((prev) => {
       if (prev.includes(actionId)) return prev.slice(0, prev.indexOf(actionId));
       if (!isUnlocked(actionId)) return prev;
@@ -1026,6 +1052,8 @@ const ActionSelector = ({
     });
 
     if (result.ok && onAction) queued.forEach((a) => onAction(a, reportId));
+    // The main process refused the hold (e.g. the balance changed since the check).
+    if (result.billing?.code === "BILLING_REFUSED") setPointsBlocked(result.billing);
     setQueued([]);
     setBusy(false);
   };
@@ -1159,6 +1187,12 @@ const ActionSelector = ({
             </div>
           </div>
         </div>
+      )}
+      {pointsBlocked && (
+        <PointsBlockedModal
+          blocked={pointsBlocked}
+          onClose={() => setPointsBlocked(null)}
+        />
       )}
       {showCompanyRequired && (
         <div

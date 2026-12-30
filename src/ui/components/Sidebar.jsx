@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   AppWindow,
   CircleDot,
@@ -9,7 +9,6 @@ import {
   Home,
   MonitorDot,
   Settings,
-  Package,
   BarChart3,
   Users,
   ShieldCheck,
@@ -56,6 +55,9 @@ const Sidebar = ({ currentView, onViewChange }) => {
     selectedCard,
     selectedCompany,
     companies,
+    visibleCompanies: tabCompanies,
+    activeCompanyType,
+    hiddenUnknownCount,
     loadingCompanies,
     companyError,
     activeGroup,
@@ -68,7 +70,9 @@ const Sidebar = ({ currentView, onViewChange }) => {
     replaceCompanies,
     setSelectedCompany,
     syncCompanies,
+    detectCompanyTypes,
   } = useValueNav();
+  const [fetchProgress, setFetchProgress] = useState(null);
 
   const isAppsActive = currentView === "apps";
   const isSettingsActive = activeGroup === "settings";
@@ -91,7 +95,6 @@ const Sidebar = ({ currentView, onViewChange }) => {
   const adminLinks = [
     { id: "system-status", label: "System Operating Status", icon: MonitorDot },
     { id: "system-updates", label: "System Updates", icon: Wrench },
-    { id: "admin-packages", label: "Packages", icon: Package },
     { id: "statics", label: "Statics", icon: BarChart3 },
   ];
 
@@ -143,7 +146,11 @@ const Sidebar = ({ currentView, onViewChange }) => {
     }
   };
 
-  const handleTaqeemLogin = async () => {
+  // mode "quick": list the companies (what fetching always did).
+  // mode "full": also detect each company's type. PROTOTYPE: detection creates
+  // a Taqeem draft report per company. Companies whose type was already set
+  // (manually or by an earlier detection) are skipped.
+  const handleTaqeemLogin = async (mode = "quick") => {
     const alreadyLoggedIn = taqeemStatus?.state === "success";
     const waitForManualLogin = async (timeoutMs = 180000, intervalMs = 2000) => {
       const start = Date.now();
@@ -256,6 +263,45 @@ const Sidebar = ({ currentView, onViewChange }) => {
       }
 
       await replaceCompanies(synced, { quiet: true, autoSelect: true });
+
+      if (mode === "full") {
+        const needType = synced.filter(
+          (c) => !["manual", "detected"].includes(c?.typeSource),
+        );
+        if (needType.length > 0) {
+          const results = await detectCompanyTypes(needType, {
+            onProgress: (p) => {
+              setFetchProgress({ done: p.index + (p.status === "running" ? 0 : 1), total: p.total });
+              if (p.status === "running") {
+                setCompanyStatus(
+                  "info",
+                  t("sidebar.company.detectingType", {
+                    defaultValue: "Detecting company type {{current}}/{{total}}: {{name}}",
+                    current: p.index + 1,
+                    total: p.total,
+                    name: p.company?.name || "",
+                  }),
+                );
+              }
+            },
+          });
+          const failed = results.filter((r) => r.status !== "success").length;
+          if (failed > 0) {
+            setCompanyStatus(
+              "error",
+              t("sidebar.company.detectTypeSomeFailed", {
+                defaultValue: "Type detection failed for {{failed}} of {{total}} companies. Set them in Settings > Company Management.",
+                failed,
+                total: results.length,
+              }),
+            );
+            setFetchProgress(null);
+            return;
+          }
+        }
+        setFetchProgress(null);
+      }
+
       setCompanyStatus(
         "info",
         t("sidebar.company.selectToContinue", {
@@ -268,6 +314,7 @@ const Sidebar = ({ currentView, onViewChange }) => {
         t("sidebar.company.loginFailed", {
           defaultValue: "Taqeem login failed.",
         });
+      setFetchProgress(null);
       setTaqeemStatus("error", message);
       setCompanyStatus("error", message);
       alert(message);
@@ -276,15 +323,16 @@ const Sidebar = ({ currentView, onViewChange }) => {
 
   const renderCompanyList = () => {
     if (selectedCard !== "uploading-reports") return null;
+    // Empty list => always offer the Taqeem fetch, even if a stale company is
+    // still selected or the Taqeem browser is already logged in (the handler
+    // skips the login step in that case and just fetches).
     const showPlaceholder =
-      !selectedCompany &&
-      !loadingCompanies &&
-      !companyError &&
-      (!companies || companies.length === 0);
-    const visibleCompanies = companies;
+      !loadingCompanies && (!companies || companies.length === 0);
+    // Only the companies of the current upload tab's type.
+    const visibleCompanies = tabCompanies;
     const hasCompanies = visibleCompanies && visibleCompanies.length > 0;
-    const showLoginPrompt =
-      !isAuthenticated || taqeemStatus?.state !== "success";
+    const noneOfThisType =
+      !loadingCompanies && !showPlaceholder && !hasCompanies && Boolean(activeCompanyType);
     return (
       <div className="rounded-xl border border-slate-700/70 bg-slate-900/80 px-2.5 py-2 space-y-1.5 ">
         {loadingCompanies && (
@@ -299,34 +347,80 @@ const Sidebar = ({ currentView, onViewChange }) => {
             <span>{companyError}</span>
           </div>
         )}
-        {showPlaceholder && (
-          <div className="space-y-2 bg-gradient-to-br from-slate-950/70 via-slate-900/70 to-slate-900/50 border border-slate-800 rounded-md px-2.5 py-2 ">
-            {showLoginPrompt && (
-              <>
-                <div className="flex items-start gap-2 rounded-md border border-cyan-400/20 bg-cyan-950/40 px-2.5 py-2 text-[10px] text-cyan-100">
-                  <AlertCircle className="w-3.5 h-3.5 mt-0.5 text-cyan-200" />
-                  <div className="text-[9px] font-semibold text-cyan-100">
-                    {t("sidebar.company.loginPrompt", {
-                      defaultValue: "Login to Taqeem to list your companies.",
-                    })}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleTaqeemLogin}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-3 py-2 text-[10px] font-semibold text-white shadow-[0_12px_24px_rgba(16,185,129,0.35)] hover:bg-emerald-700"
-                >
-                  {t("sidebar.company.loginButton", {
-                    defaultValue: "Login to Taqeem to get companies",
+        {noneOfThisType && (
+          <div className="space-y-1.5 rounded-md border border-slate-800 bg-slate-950/60 px-2.5 py-2 text-[10px] text-slate-200">
+            <div>
+              {activeCompanyType === "real-estate"
+                ? t("sidebar.company.noRealEstate", {
+                    defaultValue: "No real estate companies.",
+                  })
+                : t("sidebar.company.noEquipment", {
+                    defaultValue: "No equipment companies.",
                   })}
-                </button>
-              </>
-            )}
-            {!showLoginPrompt && (
-              <div className="text-[10px] text-slate-300">
-                {t("sidebar.company.empty")}
+            </div>
+            {hiddenUnknownCount > 0 && (
+              <div className="text-slate-400">
+                {t("sidebar.company.unknownTypeHint", {
+                  defaultValue:
+                    "{{count}} companies have an unknown type. Set their type in Settings > Company Management.",
+                  count: hiddenUnknownCount,
+                })}
               </div>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveGroup("settings");
+                setActiveTab("company-management");
+                delayViewChange("company-management");
+              }}
+              className="w-full rounded-md border border-cyan-500/50 px-2 py-1.5 text-[10px] font-semibold text-cyan-100 hover:bg-slate-800"
+            >
+              {t("sidebar.company.openCompanyManagement", {
+                defaultValue: "Open Company Management",
+              })}
+            </button>
+          </div>
+        )}
+        {showPlaceholder && (
+          <div className="space-y-2 bg-gradient-to-br from-slate-950/70 via-slate-900/70 to-slate-900/50 border border-slate-800 rounded-md px-2.5 py-2 ">
+            <div className="flex items-start gap-2 rounded-md border border-cyan-400/20 bg-cyan-950/40 px-2.5 py-2 text-[10px] text-cyan-100">
+              <AlertCircle className="w-3.5 h-3.5 mt-0.5 text-cyan-200" />
+              <div className="text-[9px] font-semibold text-cyan-100">
+                {t("sidebar.company.loginPrompt", {
+                  defaultValue: "Login to Taqeem to list your companies.",
+                })}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleTaqeemLogin("quick")}
+              disabled={Boolean(fetchProgress)}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-3 py-2 text-[10px] font-semibold text-white shadow-[0_12px_24px_rgba(16,185,129,0.35)] hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {t("sidebar.company.quickFetch", {
+                defaultValue: "Quick Fetch (companies only)",
+              })}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTaqeemLogin("full")}
+              disabled={Boolean(fetchProgress)}
+              title={t("sidebar.company.fullFetchHint", {
+                defaultValue: "Also detects each company's type. Creates a draft report on Taqeem for every company checked.",
+              })}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-emerald-500/60 bg-slate-900 px-3 py-2 text-[10px] font-semibold text-emerald-100 hover:bg-slate-800 disabled:opacity-60"
+            >
+              {fetchProgress
+                ? t("sidebar.company.fullFetchProgress", {
+                    defaultValue: "Detecting types {{done}}/{{total}}...",
+                    done: fetchProgress.done,
+                    total: fetchProgress.total,
+                  })
+                : t("sidebar.company.fullFetch", {
+                    defaultValue: "Full Fetch (companies + type)",
+                  })}
+            </button>
           </div>
         )}
         {hasCompanies && (

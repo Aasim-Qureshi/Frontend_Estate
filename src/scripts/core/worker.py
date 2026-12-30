@@ -200,6 +200,21 @@ async def _cmd_get_companies(cmd):
     print(json.dumps(result), flush=True)
 
 
+async def _cmd_detect_company_type(cmd):
+    """Full Fetch / company management: detect one company's type (creates a
+    Taqeem draft, see scripts/loginFlow/detectCompanyType.py)."""
+    from scripts.loginFlow.detectCompanyType import detect_company_type
+
+    facility_id = cmd.get("facilityId") or cmd.get("officeId")
+    try:
+        browser = await get_browser()
+        result = await asyncio.wait_for(detect_company_type(browser, facility_id), timeout=300.0)
+    except asyncio.TimeoutError:
+        result = {"status": "FAILED", "facilityId": facility_id, "error": "detect-company-type timed out."}
+    result["commandId"] = cmd.get("commandId")
+    print(json.dumps(result), flush=True)
+
+
 async def _cmd_get_profile(cmd):
     try:
         result = await asyncio.wait_for(get_profile(), timeout=60.0)
@@ -322,6 +337,7 @@ COMMAND_HANDLERS = {
     "check-status": _cmd_check_status,
     "open-login-page": _cmd_open_login_page,
     "get-companies": _cmd_get_companies,
+    "detect-company-type": _cmd_detect_company_type,
     "get-profile": _cmd_get_profile,
     "navigate-to-company": _cmd_navigate_to_company,
     "submit-real-estate-report": _cmd_submit_real_estate_report,

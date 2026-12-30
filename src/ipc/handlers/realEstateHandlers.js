@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const { app, net } = require("electron");
 const { buildAuthHeadersForBaseUrl, getSparkVisionBaseUrl } = require("./apiHandlers");
+const billingHandlers = require("./billingHandlers");
 
 const PDF_TIMEOUT_MS = 120000; // the backend renders the PDF on demand
 const PDF_HTTP_ERRORS = {
@@ -15,16 +16,29 @@ const PDF_HTTP_ERRORS = {
 const realEstateHandlers = {
   // Fill the Taqeem form for one real-estate record through the Python worker.
   async handleSubmitReport(event, recordId, pdfPath = null, approachSelections = null, facilityId = null) {
+    // Points are reserved BEFORE the worker starts: when they are refused, nothing runs.
+    // Afterwards the hold is settled to what was really submitted (1 asset, or 0 on any failure).
+    const held = await billingHandlers.hold({ transactionId: recordId });
+    if (!held.ok) {
+      console.warn("[MAIN] Real estate submit not started (billing):", held.code);
+      const { ok, ...refusal } = held;
+      return { status: "FAILED", step: "billing", ...refusal };
+    }
+
+    let submitted = 0;
     try {
       console.log("[MAIN] Received real estate form fill request:", recordId, pdfPath, facilityId);
       const result = await pythonAPI.realEstate.submitReport(
         recordId, pdfPath, approachSelections, facilityId,
       );
       console.log("[MAIN] Real estate form fill result:", result);
+      if (String(result?.status ?? "").toUpperCase() === "SUCCESS") submitted = 1;
       return result;
     } catch (err) {
       console.error("[MAIN] Real estate form fill error:", err && err.stack ? err.stack : err);
       return { status: "FAILED", error: err.message || String(err) };
+    } finally {
+      await billingHandlers.settle(held.runId, submitted);
     }
   },
 

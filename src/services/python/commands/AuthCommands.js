@@ -51,6 +51,14 @@ class AuthCommands {
     });
   }
 
+  // Full Fetch: detect one company's type. Creates a Taqeem draft report.
+  async detectCompanyType(facilityId) {
+    return this._sendCommand({
+      action: "detect-company-type",
+      facilityId,
+    });
+  }
+
   async getProfile() {
     return this._sendCommand({
       action: "get-profile",

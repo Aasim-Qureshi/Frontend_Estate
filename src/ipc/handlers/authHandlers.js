@@ -121,6 +121,27 @@ const authHandlers = {
     }
   },
 
+  // Full Fetch / company management: detect a company's type (real-estate or
+  // equipment). Creates a Taqeem draft report for that company (prototype).
+  async handleDetectCompanyType(event, facilityId) {
+    try {
+      console.log("[MAIN] Received detect company type request:", facilityId);
+      const result = await pythonAPI.auth.detectCompanyType(facilityId);
+      if (!result) return { status: "ERROR", error: "Failed to detect company type" };
+      return {
+        status: result.status,
+        facilityId: result.facilityId ?? facilityId,
+        type: result.type || null,
+        draftReportNumber: result.draftReportNumber || null,
+        step: result.step || null,
+        error: result.error || null,
+      };
+    } catch (error) {
+      console.error("[MAIN] Detect company type error:", error);
+      return { status: "ERROR", facilityId, error: error.message };
+    }
+  },
+
   async handleGetProfile(event) {
     try {
       console.log("[MAIN] Received get profile request");

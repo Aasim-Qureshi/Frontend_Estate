@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   submitOtp: (otp) => safeInvoke("submit-otp", otp),
   checkStatus: () => safeInvoke("check-status"),
   getCompanies: () => safeInvoke("get-companies"),
+  // Full Fetch: creates a Taqeem draft report for the company to read its type.
+  detectCompanyType: (facilityId) => safeInvoke("detect-company-type", facilityId),
   getTaqeemProfile: () => safeInvoke("get-profile"),
   navigateToCompany: (company) => safeInvoke("navigate-to-company", company),
   register: (userData) => safeInvoke("register", userData),
@@ -82,6 +84,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
     safeInvoke("submit-real-estate-report", recordId, pdfPath, approachSelections, facilityId),
   downloadRealEstatePdf: (reportId) =>
     safeInvoke("download-real-estate-pdf", reportId),
+
+  // Points: would this action go through? (read only; the hold happens inside the submit)
+  checkBilling: (action = "re-submit", quantity = 1) =>
+    safeInvoke("billing-check", action, quantity),
+  // Packages and points are bought on the Spark Vision website: opens it in the browser.
+  openBillingPage: () => safeInvoke("billing-open-page"),
 
   // Files and dialogs
   getFileAbsolutePath: (file) => {
